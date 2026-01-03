@@ -1,0 +1,32 @@
+{"timestamp":"2026-01-03T09:59:03.852Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_MISS","recommendationCount":5}
+{"timestamp":"2026-01-03T09:59:04.201Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"API_FALLBACK","error":"[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent: [403 Forbidden] Your API key was reported as leaked. Please use another API key.","fallbackLength":241}
+{"timestamp":"2026-01-03T10:05:00.318Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:05:00.523Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"API_FALLBACK","error":"[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent: [403 Forbidden] Your API key was reported as leaked. Please use another API key.","fallbackLength":250}
+{"timestamp":"2026-01-03T10:22:30.156Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:22:30.350Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"API_FALLBACK","error":"[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent: [403 Forbidden] Your API key was reported as leaked. Please use another API key.","fallbackLength":241}
+{"timestamp":"2026-01-03T10:23:22.282Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:23:22.467Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"API_FALLBACK","error":"[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent: [403 Forbidden] Your API key was reported as leaked. Please use another API key.","fallbackLength":250}
+{"timestamp":"2026-01-03T10:26:51.706Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_MISS","recommendationCount":5}
+{"timestamp":"2026-01-03T10:26:54.456Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":981}
+{"timestamp":"2026-01-03T10:33:51.294Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_MISS","recommendationCount":5}
+{"timestamp":"2026-01-03T10:33:53.137Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":78}
+{"timestamp":"2026-01-03T10:34:00.404Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:34:01.446Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":93}
+{"timestamp":"2026-01-03T10:34:16.665Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:34:19.199Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":685}
+{"timestamp":"2026-01-03T10:38:00.855Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_MISS","recommendationCount":5}
+{"timestamp":"2026-01-03T10:38:01.997Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":78}
+{"timestamp":"2026-01-03T10:38:08.139Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:38:08.904Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":93}
+{"timestamp":"2026-01-03T10:38:19.198Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:38:20.420Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":80}
+{"timestamp":"2026-01-03T10:38:29.409Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:38:31.310Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":1015}
+{"timestamp":"2026-01-03T10:39:13.662Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:39:14.857Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":78}
+{"timestamp":"2026-01-03T10:39:24.372Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:39:26.158Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":912}
+{"timestamp":"2026-01-03T10:46:08.612Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_MISS","recommendationCount":5}
+{"timestamp":"2026-01-03T10:46:09.948Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":78}
+{"timestamp":"2026-01-03T10:46:17.166Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"CACHE_HIT","recommendationCount":5}
+{"timestamp":"2026-01-03T10:46:19.966Z","userId":14,"sessionId":"ss_hcfjfwp6x","action":"MESSAGE_SUCCESS","replyLength":1178}
