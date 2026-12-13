@@ -1,4 +1,6 @@
 package com.goalguard.backend.dto.request.auth;
 
-public record SendNotificationRequest(String title, String content, String role) {
+import jakarta.validation.constraints.NotBlank;
+
+public record SendNotificationRequest(@NotBlank String title, @NotBlank String content, String role) {
 }

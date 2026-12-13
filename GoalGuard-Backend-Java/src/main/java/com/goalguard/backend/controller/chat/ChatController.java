@@ -1,5 +1,7 @@
 package com.goalguard.backend.controller.chat;
 
+import jakarta.validation.Valid;
+
 import static com.goalguard.backend.dto.response.chat.ChatResponses.Response.failure;
 import static com.goalguard.backend.dto.response.chat.ChatResponses.Response.success;
 
@@ -37,7 +39,6 @@ import org.springframework.web.bind.annotation.RestController;
 class ChatController {
     private static final Logger LOG = LoggerFactory.getLogger(ChatController.class);
     private static final Pattern SESSION_ID = Pattern.compile("[a-zA-Z0-9_-]{10,128}");
-    private static final int MAX_MESSAGE_LENGTH = 2_000;
     private final ChatService service;
     private final LegacyToken tokens;
 
@@ -47,15 +48,9 @@ class ChatController {
     }
 
     @PostMapping("/send")
-    Response<?> send(@RequestBody SendRequest body,
+    Response<?> send(@Valid @RequestBody SendRequest body,
                      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
                      HttpServletRequest request) {
-        if (body.message() == null || body.message().isBlank()) {
-            return failure("Vui lòng nhập tin nhắn");
-        }
-        if (body.message().length() > MAX_MESSAGE_LENGTH) {
-            return failure("Tin nhắn vượt quá 2000 ký tự");
-        }
         if (!service.isConfigured()) {
             return failure("Chưa cấu hình API Key Gemini");
         }
@@ -81,7 +76,7 @@ class ChatController {
     }
 
     @PostMapping("/clear-history")
-    Response<?> clearHistory(@RequestBody ClearHistoryRequest body,
+    Response<?> clearHistory(@Valid @RequestBody ClearHistoryRequest body,
                              @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                              String authorization) {
         long userId = resolveUser(authorization);

@@ -4,6 +4,7 @@ import com.goalguard.backend.dto.request.content.NewsRequest;
 import com.goalguard.backend.dto.response.content.ContentMessageResponse;
 import com.goalguard.backend.dto.response.content.NewsResponse;
 import com.goalguard.backend.service.content.NewsService;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
@@ -35,13 +36,13 @@ public class NewsController {
     }
 
     @PostMapping
-    ContentMessageResponse create(@RequestBody NewsRequest body) {
+    ContentMessageResponse create(@Valid @RequestBody NewsRequest body) {
         news.create(body);
         return new ContentMessageResponse("News created successfully");
     }
 
     @PutMapping("/{id}")
-    ContentMessageResponse update(@PathVariable String id, @RequestBody NewsRequest body) {
+    ContentMessageResponse update(@PathVariable String id, @Valid @RequestBody NewsRequest body) {
         news.update(id, body);
         return new ContentMessageResponse("News updated successfully");
     }

@@ -5,6 +5,7 @@ import com.goalguard.backend.dto.response.content.ContentMessageResponse;
 import com.goalguard.backend.dto.response.content.NotificationCreatedResponse;
 import com.goalguard.backend.dto.response.content.NotificationResponse;
 import com.goalguard.backend.service.content.NotificationService;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -32,13 +33,13 @@ public class NotificationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    NotificationCreatedResponse create(@RequestBody NotificationRequest body) {
+    NotificationCreatedResponse create(@Valid @RequestBody NotificationRequest body) {
         return notifications.create(body);
     }
 
     @PostMapping("/createNotificationByEmail")
     @ResponseStatus(HttpStatus.CREATED)
-    NotificationCreatedResponse createByEmail(@RequestBody NotificationRequest body) {
+    NotificationCreatedResponse createByEmail(@Valid @RequestBody NotificationRequest body) {
         return notifications.createByEmail(body);
     }
 

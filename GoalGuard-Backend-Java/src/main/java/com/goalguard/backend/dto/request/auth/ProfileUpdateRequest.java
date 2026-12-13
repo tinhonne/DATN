@@ -1,9 +1,13 @@
 package com.goalguard.backend.dto.request.auth;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.util.Map;
 
-public record ProfileUpdateRequest(String username, String email, String phone, String status, String imageQr,
-                     String image, String role, boolean hasAge, Integer age, String gender) {
+public record ProfileUpdateRequest(String username, @Email String email, String phone, String status, String imageQr,
+                     String image, String role, boolean hasAge, @PositiveOrZero Integer age, String gender) {
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static ProfileUpdateRequest from(Map<String, Object> fields) {
         Object value = fields.get("age");
         Integer age = null;

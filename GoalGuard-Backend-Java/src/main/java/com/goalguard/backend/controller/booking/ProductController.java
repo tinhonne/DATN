@@ -1,12 +1,13 @@
 package com.goalguard.backend.controller.booking;
 
-import com.goalguard.backend.service.booking.ProductService;
-
+import com.goalguard.backend.dto.request.CreateRequest;
 import com.goalguard.backend.dto.request.booking.ProductRequest;
-
+import com.goalguard.backend.service.booking.ProductService;
+import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
 
 @RestController
 @RequestMapping("/api/products")
@@ -38,12 +39,12 @@ public class ProductController {
     }
 
     @PostMapping("/add")
-    ResponseEntity<Object> add(@RequestBody ProductRequest body) {
+    ResponseEntity<Object> add(@Validated({Default.class, CreateRequest.class}) @RequestBody ProductRequest body) {
         return service.add(body);
     }
 
     @PutMapping("/update/{id}")
-    ResponseEntity<Object> update(@PathVariable("id") String id, @RequestBody ProductRequest body) {
+    ResponseEntity<Object> update(@PathVariable("id") String id, @Valid @RequestBody ProductRequest body) {
         return service.update(id, body);
     }
 

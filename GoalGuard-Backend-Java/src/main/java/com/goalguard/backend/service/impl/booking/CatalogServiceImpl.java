@@ -55,7 +55,7 @@ public class CatalogServiceImpl implements CatalogService {
         Catalog item = Catalog.fromPath(catalog);
         String error = "Error adding " + item.singular;
         if (!body.containsKey(item.column) || !body.containsKey("status")) {
-            return message(500, error);
+            return message(400, "Thiếu tên danh mục hoặc status");
         }
         return run(error, () -> {
             Object name = body.get(item.column);
@@ -72,7 +72,7 @@ public class CatalogServiceImpl implements CatalogService {
         Catalog item = Catalog.fromPath(catalog);
         String error = "Error updating " + item.singular;
         if (!body.containsKey(item.column)) {
-            return message(500, error);
+            return message(400, "Thiếu tên danh mục");
         }
         return run(error, () -> {
             Object name = body.get(item.column);

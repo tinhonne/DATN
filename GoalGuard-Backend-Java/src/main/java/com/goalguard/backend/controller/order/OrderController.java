@@ -5,6 +5,7 @@ import com.goalguard.backend.dto.request.order.UpdateOrderStatusRequest;
 import com.goalguard.backend.dto.response.order.OrderResponses;
 import com.goalguard.backend.service.order.OrderRejectedException;
 import com.goalguard.backend.service.order.OrderService;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ class OrderController {
     }
 
     @PostMapping("/place-order")
-    OrderResponses.Placed placeOrder(@RequestBody PlaceOrderRequest request) {
+    OrderResponses.Placed placeOrder(@Valid @RequestBody PlaceOrderRequest request) {
         return orders.placeOrder(request);
     }
 
@@ -51,7 +52,7 @@ class OrderController {
 
     @PutMapping("/{id}/update-status")
     ResponseEntity<OrderResponses.StatusResult> updateStatus(@PathVariable long id,
-                                                        @RequestBody UpdateOrderStatusRequest request) {
+                                                        @Valid @RequestBody UpdateOrderStatusRequest request) {
         return switch (orders.updateStatus(id, request.status())) {
             case INVALID_STATUS -> ResponseEntity.badRequest().body(new OrderResponses.StatusResult(false));
             case UPDATED -> ResponseEntity.ok(new OrderResponses.StatusResult(true));

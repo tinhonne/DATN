@@ -92,7 +92,7 @@ public class CourtServiceImpl implements CourtService {
     public ResponseEntity<Object> approval(String id, CourtRequest body) {
         String error = "Error updating approval status of court";
         if (!body.containsKey("approval_status")) {
-            return message(500, error);
+            return message(400, "approval_status là bắt buộc");
         }
         return run(error, () -> {
             db.updateCourtApproval(id, body.get("approval_status"));

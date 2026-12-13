@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -41,23 +40,10 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public ResponseEntity<Object> book(BookingRequest body) {
-        LocalTime start;
-        LocalTime end;
-        try {
-            start = LocalTime.parse(String.valueOf(body.get("start_time")), DateTimeFormatter.ISO_LOCAL_TIME);
-            end = LocalTime.parse(String.valueOf(body.get("end_time")), DateTimeFormatter.ISO_LOCAL_TIME);
-        } catch (DateTimeParseException invalidTime) {
-            return message(500, "Error booking court");
-        }
-        if (!end.isAfter(start)) {
-            return message(200, "booking time wrong endtime and start");
-        }
-        try {
-            LocalDate date = LocalDate.parse(String.valueOf(body.get("booking_date")));
-            return run("Error booking court", () -> transaction.execute(status -> reserve(body, date, start, end)));
-        } catch (DateTimeParseException invalidDate) {
-            return message(500, "Error booking court");
-        }
+        LocalDate date = body.bookingDateValue();
+        LocalTime start = body.startTimeValue();
+        LocalTime end = body.endTimeValue();
+        return run("Error booking court", () -> transaction.execute(status -> reserve(body, date, start, end)));
     }
 
     private ResponseEntity<Object> reserve(BookingRequest body, LocalDate date, LocalTime start, LocalTime end) {

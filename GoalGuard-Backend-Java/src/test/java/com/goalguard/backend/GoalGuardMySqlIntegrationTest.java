@@ -82,6 +82,39 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(jsonPath("$[0].title").value("Test notice"));
     }
     @Test
+    void rejectsInvalidRequestDataBeforeWritingToMySql() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType("application/json")
+                .content("""
+                    {"email":"not-an-email","password":"   ","role":"isClient"}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.email").isString())
+            .andExpect(jsonPath("$.errors.password").isString());
+
+        mvc.perform(post("/api/booking/book").contentType("application/json")
+                .content("""
+                    {"user_id":1,"court_id":1,"booking_date":"2030-03-12","start_time":"16:30",
+                     "end_time":"15:30","payment_method":"cash"}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.timeRangeValid").isString());
+
+        mvc.perform(post("/api/orders/place-order").contentType("application/json")
+                .content("""
+                    {"userId":1,"courtId":1,"productId":1,"quantity":0,"totalPrice":0}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.quantity").isString());
+
+        mvc.perform(post("/api/reviews").contentType("application/json")
+                .content("""
+                    {"id_customer":1,"id_courts":1,"rating":2.5}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.ratingValid").isString());
+    }
+
+    @Test
     void enforcesBookingTimeAndPreservesOrdersWhenTheirCourtIsDeleted() {
         String key = UUID.randomUUID().toString();
         String email = key + "@example.test";

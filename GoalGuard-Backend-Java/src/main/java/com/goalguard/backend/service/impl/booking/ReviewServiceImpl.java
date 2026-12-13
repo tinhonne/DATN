@@ -57,7 +57,7 @@ public class ReviewServiceImpl implements ReviewService {
     public ResponseEntity<Object> update(String id, ReviewRequest body) {
         final String error = "Lỗi khi cập nhật";
         if (!body.containsKey("rating") || !body.containsKey("review_text") || !body.containsKey("id_customer")) {
-            return message(500, error);
+            return message(400, "rating, review_text và id_customer là bắt buộc");
         }
         return run(error, () -> {
             int updated = db.updateReview(id, body.get("rating"), body.get("review_text"), body.get("id_customer"));
@@ -79,7 +79,7 @@ public class ReviewServiceImpl implements ReviewService {
     public ResponseEntity<Object> deleteByCustomer(String id, ReviewRequest body) {
         final String error = "Lỗi khi xóa";
         if (!body.containsKey("id_customer")) {
-            return message(500, error);
+            return message(400, "id_customer là bắt buộc");
         }
         return run(error, () -> {
             int deleted = db.deleteCustomerReview(id, body.get("id_customer"));
