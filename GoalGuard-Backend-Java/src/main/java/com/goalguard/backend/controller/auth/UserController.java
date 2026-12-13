@@ -1,18 +1,16 @@
 package com.goalguard.backend.controller.auth;
 
 import com.goalguard.backend.auth.LegacyToken;
-import com.goalguard.backend.dto.request.CreateRequest;
 import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
+import com.goalguard.backend.dto.request.auth.CreateUserRequest;
 import com.goalguard.backend.dto.request.auth.ProfileUpdateRequest;
-import com.goalguard.backend.dto.request.auth.UserWriteRequest;
+import com.goalguard.backend.dto.request.auth.UpdateUserRequest;
 import com.goalguard.backend.dto.response.auth.AccountDataResponse;
 import com.goalguard.backend.dto.response.auth.UserResponse;
 import com.goalguard.backend.service.auth.UserService;
 import jakarta.validation.Valid;
-import jakarta.validation.groups.Default;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -55,12 +53,12 @@ public class UserController {
     }
 
     @PostMapping
-    ResponseEntity<?> create(@Validated({Default.class, CreateRequest.class}) @RequestBody UserWriteRequest request) {
+    ResponseEntity<?> create(@Valid @RequestBody CreateUserRequest request) {
         return AccountHttpResponse.toHttp(service.create(request));
     }
 
     @PutMapping("/{id}")
-    ResponseEntity<?> update(@PathVariable long id, @Valid @RequestBody UserWriteRequest request) {
+    ResponseEntity<?> update(@PathVariable long id, @Valid @RequestBody UpdateUserRequest request) {
         return AccountHttpResponse.toHttp(service.update(id, request));
     }
 

@@ -1,15 +1,12 @@
 package com.goalguard.backend.service.impl.booking;
 
-import com.goalguard.backend.dto.request.booking.BookingRequestFields;
 import com.goalguard.backend.dto.response.booking.Message;
 import com.goalguard.backend.dto.response.booking.MutationResult;
-
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -26,14 +23,20 @@ final class BookingResponses {
         return new MutationResult(id, fields);
     }
 
-    static Map<String, Object> fields(BookingRequestFields body, String... names) {
+    static Map<String, Object> fields(Object... pairs) {
         Map<String, Object> fields = new LinkedHashMap<>();
-        for (String name : names) {
-            if (body.containsKey(name)) {
-                fields.put(name, body.get(name));
+        for (int index = 0; index < pairs.length; index += 2) {
+            if (pairs[index + 1] != null) {
+                fields.put((String) pairs[index], pairs[index + 1]);
             }
         }
         return fields;
+    }
+
+    static void putIfSupplied(Map<String, Object> fields, String name, boolean supplied, Object value) {
+        if (supplied) {
+            fields.put(name, value);
+        }
     }
 
     static ResponseEntity<Object> run(String error, Supplier<ResponseEntity<Object>> action) {
@@ -51,13 +54,6 @@ final class BookingResponses {
 
     static ResponseEntity<Object> first(List<Map<String, Object>> rows, String notFound) {
         return rows.isEmpty() ? message(404, notFound) : ResponseEntity.ok(rows.get(0));
-    }
-
-    static boolean hasValue(Object value) {
-        if (value instanceof Number number) {
-            return number.doubleValue() != 0;
-        }
-        return value != null && !Boolean.FALSE.equals(value) && !"".equals(value);
     }
 
     static boolean sameValue(Object first, Object second) {

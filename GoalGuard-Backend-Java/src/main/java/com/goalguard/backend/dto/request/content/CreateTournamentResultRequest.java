@@ -3,34 +3,19 @@ package com.goalguard.backend.dto.request.content;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.goalguard.backend.dto.request.CreateRequest;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-public record TournamentResultRequest(ObjectNode fields) {
-    private static final List<String> FIELDS = List.of("tournament_id", "result_info", "image");
-
+public record CreateTournamentResultRequest(ObjectNode fields) {
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
-    public TournamentResultRequest {}
+    public CreateTournamentResultRequest {}
 
     public JsonNode value(String field) {
         return fields.get(field);
     }
 
-    public boolean hasUpdates() {
-        return FIELDS.stream().anyMatch(fields::has);
-    }
-
-    public void echoFields(ObjectNode response) {
-        for (String field : FIELDS) {
-            if (fields.has(field)) {
-                response.set(field, value(field));
-            }
-        }
-    }
-
-    @AssertTrue(message = "tournament_id là bắt buộc", groups = CreateRequest.class)
+    @AssertTrue(message = "tournament_id là bắt buộc")
     public boolean isCreateTournamentIdValid() {
         return fields.hasNonNull("tournament_id");
     }

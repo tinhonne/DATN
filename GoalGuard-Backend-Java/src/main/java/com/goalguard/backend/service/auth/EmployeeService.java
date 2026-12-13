@@ -1,15 +1,16 @@
 package com.goalguard.backend.service.auth;
 
-import com.goalguard.backend.dto.request.auth.EmployeeWriteRequest;
+import com.goalguard.backend.dto.request.auth.CreateEmployeeRequest;
+import com.goalguard.backend.dto.request.auth.UpdateEmployeeRequest;
 import com.goalguard.backend.dto.response.auth.AccountDataResponse;
-import com.goalguard.backend.dto.response.auth.EmployeeResponse;
 import com.goalguard.backend.dto.response.auth.AccountResponse;
+import com.goalguard.backend.dto.response.auth.EmployeeResponse;
 import java.util.List;
 
 public interface EmployeeService {
-    AccountResponse add(EmployeeWriteRequest request);
+    AccountResponse add(CreateEmployeeRequest request);
 
-    AccountResponse update(long id, EmployeeWriteRequest request);
+    AccountResponse update(long id, UpdateEmployeeRequest request);
 
     AccountResponse delete(long id);
 

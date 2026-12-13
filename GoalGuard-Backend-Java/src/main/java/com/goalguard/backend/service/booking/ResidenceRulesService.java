@@ -1,7 +1,8 @@
 package com.goalguard.backend.service.booking;
 
+import com.goalguard.backend.dto.request.booking.CreateResidenceRuleRequest;
+import com.goalguard.backend.dto.request.booking.UpdateResidenceRuleRequest;
 import org.springframework.http.ResponseEntity;
-import com.goalguard.backend.dto.request.booking.ResidenceRuleRequest;
 
 public interface ResidenceRulesService {
     ResponseEntity<Object> all();
@@ -10,9 +11,9 @@ public interface ResidenceRulesService {
 
     ResponseEntity<Object> find(String id);
 
-    ResponseEntity<Object> add(ResidenceRuleRequest body);
+    ResponseEntity<Object> add(CreateResidenceRuleRequest body);
 
-    ResponseEntity<Object> update(String id, ResidenceRuleRequest body);
+    ResponseEntity<Object> update(String id, UpdateResidenceRuleRequest body);
 
     ResponseEntity<Object> delete(String id);
 }

@@ -1,7 +1,8 @@
 package com.goalguard.backend.service.booking;
 
+import com.goalguard.backend.dto.request.booking.CreateProductRequest;
+import com.goalguard.backend.dto.request.booking.UpdateProductRequest;
 import org.springframework.http.ResponseEntity;
-import com.goalguard.backend.dto.request.booking.ProductRequest;
 
 public interface ProductService {
     ResponseEntity<Object> all();
@@ -12,9 +13,9 @@ public interface ProductService {
 
     ResponseEntity<Object> search(String keyword);
 
-    ResponseEntity<Object> add(ProductRequest body);
+    ResponseEntity<Object> add(CreateProductRequest body);
 
-    ResponseEntity<Object> update(String id, ProductRequest body);
+    ResponseEntity<Object> update(String id, UpdateProductRequest body);
 
     ResponseEntity<Object> delete(String id);
 }

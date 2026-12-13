@@ -1,12 +1,11 @@
 package com.goalguard.backend.controller.booking;
 
-import com.goalguard.backend.dto.request.CreateRequest;
-import com.goalguard.backend.dto.request.booking.ReviewRequest;
+import com.goalguard.backend.dto.request.booking.CreateReviewRequest;
+import com.goalguard.backend.dto.request.booking.DeleteCustomerReviewRequest;
+import com.goalguard.backend.dto.request.booking.UpdateReviewRequest;
 import com.goalguard.backend.service.booking.ReviewService;
 import jakarta.validation.Valid;
-import jakarta.validation.groups.Default;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -29,12 +28,12 @@ public class ReviewController {
     }
 
     @PostMapping({"", "/"})
-    ResponseEntity<Object> add(@Validated({Default.class, CreateRequest.class}) @RequestBody ReviewRequest body) {
+    ResponseEntity<Object> add(@Valid @RequestBody CreateReviewRequest body) {
         return service.add(body);
     }
 
     @PutMapping("/{id}")
-    ResponseEntity<Object> update(@PathVariable("id") String id, @Valid @RequestBody ReviewRequest body) {
+    ResponseEntity<Object> update(@PathVariable("id") String id, @Valid @RequestBody UpdateReviewRequest body) {
         return service.update(id, body);
     }
 
@@ -44,7 +43,7 @@ public class ReviewController {
     }
 
     @PostMapping("/delete-user-review/{id}")
-    ResponseEntity<Object> deleteByCustomer(@PathVariable("id") String id, @Valid @RequestBody ReviewRequest body) {
+    ResponseEntity<Object> deleteByCustomer(@PathVariable("id") String id, @Valid @RequestBody DeleteCustomerReviewRequest body) {
         return service.deleteByCustomer(id, body);
     }
 }

@@ -5,7 +5,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public record NewsRequest(
+public record UpdateNewsRequest(
     @NotBlank(message = "Tên tin tức không được để trống")
     @Size(max = 255, message = "Tên tin tức không được vượt quá 255 ký tự")
     String name,

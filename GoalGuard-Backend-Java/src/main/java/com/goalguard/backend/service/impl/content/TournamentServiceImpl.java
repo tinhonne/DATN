@@ -1,13 +1,10 @@
 package com.goalguard.backend.service.impl.content;
 
-import static com.goalguard.backend.util.content.ContentRequestValues.hasValue;
-import static com.goalguard.backend.util.content.ContentRequestValues.integer;
-import static com.goalguard.backend.util.content.ContentRequestValues.text;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.goalguard.backend.dto.request.content.TournamentRequest;
+import com.goalguard.backend.dto.request.content.CreateTournamentRequest;
+import com.goalguard.backend.dto.request.content.UpdateTournamentRequest;
 import com.goalguard.backend.dto.response.content.TournamentChangedResponse;
 import com.goalguard.backend.dto.response.content.TournamentResponse;
 import com.goalguard.backend.dto.response.content.UserTournamentResponse;
@@ -19,8 +16,14 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.goalguard.backend.util.content.ContentRequestValues.hasValue;
+import static com.goalguard.backend.util.content.ContentRequestValues.integer;
+import static com.goalguard.backend.util.content.ContentRequestValues.text;
+
 @Service
 public class TournamentServiceImpl implements TournamentService {
+    private static final List<String> REQUEST_FIELDS = List.of("name", "info", "teams", "matches", "group_count", "prizes",
+        "status", "approval_status", "id_users", "image");
     private final TournamentRepository tournaments;
 
     public TournamentServiceImpl(TournamentRepository tournaments) {
@@ -48,7 +51,7 @@ public class TournamentServiceImpl implements TournamentService {
     }
 
     @Override
-    public TournamentChangedResponse create(TournamentRequest body) {
+    public TournamentChangedResponse create(CreateTournamentRequest body) {
         var tournament = new TournamentEntity();
         tournament.setName(text(body.value("name")));
         tournament.setInfo(text(body.value("info")));
@@ -61,17 +64,17 @@ public class TournamentServiceImpl implements TournamentService {
         tournament.setUserId(integer(body.value("id_users")));
         tournament.setImage(text(body.value("image")));
         Integer id = tournaments.save(tournament).getId();
-        return changed(body, JsonNodeFactory.instance.numberNode(id));
+        return changed(body.fields(), JsonNodeFactory.instance.numberNode(id));
     }
 
     @Override
     @Transactional
-    public Optional<TournamentChangedResponse> update(String id, TournamentRequest body) {
-        if (!body.hasUpdates()) {
+    public Optional<TournamentChangedResponse> update(String id, UpdateTournamentRequest body) {
+        if (REQUEST_FIELDS.stream().noneMatch(field -> hasValue(body.value(field)))) {
             return Optional.empty();
         }
         tournaments.findByLegacyId(id).ifPresent(tournament -> applyUpdates(tournament, body));
-        return Optional.of(changed(body, JsonNodeFactory.instance.textNode(id)));
+        return Optional.of(changed(body.fields(), JsonNodeFactory.instance.textNode(id)));
     }
 
     @Override
@@ -88,7 +91,7 @@ public class TournamentServiceImpl implements TournamentService {
         tournaments.deleteByLegacyId(id);
     }
 
-    private void applyUpdates(TournamentEntity tournament, TournamentRequest body) {
+    private void applyUpdates(TournamentEntity tournament, UpdateTournamentRequest body) {
         var name = body.value("name");
         var info = body.value("info");
         var teams = body.value("teams");
@@ -145,10 +148,14 @@ public class TournamentServiceImpl implements TournamentService {
             tournament.getImage()), tournament.getUserName());
     }
 
-    private static TournamentChangedResponse changed(TournamentRequest request, JsonNode id) {
+    private static TournamentChangedResponse changed(ObjectNode request, JsonNode id) {
         ObjectNode response = JsonNodeFactory.instance.objectNode();
         response.set("id", id);
-        request.echoFields(response);
+        for (String field : REQUEST_FIELDS) {
+            if (request.has(field)) {
+                response.set(field, request.get(field));
+            }
+        }
         return new TournamentChangedResponse(response);
     }
 }

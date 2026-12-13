@@ -1,7 +1,7 @@
 package com.goalguard.backend.controller.booking;
 
-import com.goalguard.backend.dto.request.booking.BookingRequest;
-import com.goalguard.backend.dto.request.booking.BookingStatusRequest;
+import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
+import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
 import com.goalguard.backend.service.booking.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +17,7 @@ public class BookingController {
     }
 
     @PostMapping("/book")
-    ResponseEntity<Object> book(@Valid @RequestBody BookingRequest body) {
+    ResponseEntity<Object> book(@Valid @RequestBody CreateBookingRequest body) {
         return service.book(body);
     }
 
@@ -39,7 +39,7 @@ public class BookingController {
     }
 
     @PutMapping("/{id}/update-status")
-    ResponseEntity<Object> updateStatus(@PathVariable("id") String id, @Valid @RequestBody BookingStatusRequest body) {
+    ResponseEntity<Object> updateStatus(@PathVariable("id") String id, @Valid @RequestBody UpdateBookingStatusRequest body) {
         return service.updateStatus(id, body);
     }
 

@@ -1,12 +1,13 @@
 package com.goalguard.backend.service.auth;
 
-import com.goalguard.backend.dto.request.auth.UserWriteRequest;
-import com.goalguard.backend.dto.request.auth.ProfileUpdateRequest;
-import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
-import com.goalguard.backend.dto.response.auth.AccountDataResponse;
-import com.goalguard.backend.dto.response.auth.UserResponse;
-import com.goalguard.backend.dto.response.auth.AccountResponse;
 import com.goalguard.backend.auth.LegacyToken;
+import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
+import com.goalguard.backend.dto.request.auth.CreateUserRequest;
+import com.goalguard.backend.dto.request.auth.ProfileUpdateRequest;
+import com.goalguard.backend.dto.request.auth.UpdateUserRequest;
+import com.goalguard.backend.dto.response.auth.AccountDataResponse;
+import com.goalguard.backend.dto.response.auth.AccountResponse;
+import com.goalguard.backend.dto.response.auth.UserResponse;
 import java.util.List;
 
 public interface UserService {
@@ -18,9 +19,9 @@ public interface UserService {
 
     AccountResponse profileById(long id);
 
-    AccountResponse create(UserWriteRequest request);
+    AccountResponse create(CreateUserRequest request);
 
-    AccountResponse update(long id, UserWriteRequest request);
+    AccountResponse update(long id, UpdateUserRequest request);
 
     AccountResponse updateProfile(long id, ProfileUpdateRequest request);
 

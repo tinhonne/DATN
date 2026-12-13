@@ -1,6 +1,7 @@
 package com.goalguard.backend.service.content;
 
-import com.goalguard.backend.dto.request.content.TournamentRequest;
+import com.goalguard.backend.dto.request.content.CreateTournamentRequest;
+import com.goalguard.backend.dto.request.content.UpdateTournamentRequest;
 import com.goalguard.backend.dto.response.content.TournamentChangedResponse;
 import com.goalguard.backend.dto.response.content.TournamentResponse;
 import com.goalguard.backend.dto.response.content.UserTournamentResponse;
@@ -16,9 +17,9 @@ public interface TournamentService {
 
     Optional<TournamentResponse> byId(String id);
 
-    TournamentChangedResponse create(TournamentRequest body);
+    TournamentChangedResponse create(CreateTournamentRequest body);
 
-    Optional<TournamentChangedResponse> update(String id, TournamentRequest body);
+    Optional<TournamentChangedResponse> update(String id, UpdateTournamentRequest body);
 
     boolean approve(String id, String approvalStatus);
 

@@ -1,6 +1,7 @@
 package com.goalguard.backend.controller.booking;
 
-import com.goalguard.backend.dto.request.booking.ResidenceRuleRequest;
+import com.goalguard.backend.dto.request.booking.CreateResidenceRuleRequest;
+import com.goalguard.backend.dto.request.booking.UpdateResidenceRuleRequest;
 import com.goalguard.backend.service.booking.ResidenceRulesService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -31,12 +32,12 @@ public class ResidenceRulesController {
     }
 
     @PostMapping({"", "/"})
-    ResponseEntity<Object> add(@Valid @RequestBody ResidenceRuleRequest body) {
+    ResponseEntity<Object> add(@Valid @RequestBody CreateResidenceRuleRequest body) {
         return service.add(body);
     }
 
     @PutMapping("/{ruleId}")
-    ResponseEntity<Object> update(@PathVariable("ruleId") String id, @Valid @RequestBody ResidenceRuleRequest body) {
+    ResponseEntity<Object> update(@PathVariable("ruleId") String id, @Valid @RequestBody UpdateResidenceRuleRequest body) {
         return service.update(id, body);
     }
 

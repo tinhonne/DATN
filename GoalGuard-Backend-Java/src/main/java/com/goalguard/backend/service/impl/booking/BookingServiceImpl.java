@@ -1,12 +1,10 @@
 package com.goalguard.backend.service.impl.booking;
 
-import com.goalguard.backend.service.booking.BookingService;
-import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
+import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
 import com.goalguard.backend.repository.booking.BookingEntityRepository;
-
-import com.goalguard.backend.dto.request.booking.BookingRequest;
-import com.goalguard.backend.dto.request.booking.BookingStatusRequest;
-
+import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.service.booking.BookingService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -15,7 +13,6 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -39,27 +36,36 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    public ResponseEntity<Object> book(BookingRequest body) {
-        LocalDate date = body.bookingDateValue();
-        LocalTime start = body.startTimeValue();
-        LocalTime end = body.endTimeValue();
+    public ResponseEntity<Object> book(CreateBookingRequest body) {
+        LocalDate date;
+        LocalTime start;
+        LocalTime end;
+        try {
+            date = LocalDate.parse(body.bookingDate());
+            start = LocalTime.parse(body.startTime());
+            end = LocalTime.parse(body.endTime());
+        } catch (DateTimeParseException exception) {
+            return message(400, "Ngày hoặc giờ đặt sân không đúng định dạng");
+        }
+        if (!end.isAfter(start)) {
+            return message(400, "Giờ kết thúc phải sau giờ bắt đầu");
+        }
         return run("Error booking court", () -> transaction.execute(status -> reserve(body, date, start, end)));
     }
 
-    private ResponseEntity<Object> reserve(BookingRequest body, LocalDate date, LocalTime start, LocalTime end) {
-        Object courtId = body.get("court_id");
+    private ResponseEntity<Object> reserve(CreateBookingRequest body, LocalDate date, LocalTime start, LocalTime end) {
+        Integer courtId = body.courtId();
         // Lock the court before checking its schedule, even when the date has no bookings.
         BigDecimal rate = entities.lockCourtPrice(courtId);
         if (db.bookingOverlaps(courtId, date, start, end)) {
             return message(200, "Booking time conflicts with existing booking");
         }
         BigDecimal total = price(rate, start, end);
-        int id = entities.createBooking(body.get("user_id"), courtId, date, start, end,
-            body.get("payment_method"), total);
+        int id = entities.createBooking(body.userId(), courtId, date, start, end, body.paymentMethod(), total);
 
-        Map<String, Object> result = fields(body, "user_id", "court_id", "booking_date",
-            "start_time", "end_time", "payment_method");
-        result.put("total_amount", total);
+        Map<String, Object> result = Map.of("user_id", body.userId(), "court_id", courtId,
+            "booking_date", body.bookingDate(), "start_time", body.startTime(), "end_time", body.endTime(),
+            "payment_method", body.paymentMethod(), "total_amount", total);
         return ResponseEntity.ok(echo(id, result));
     }
 
@@ -84,13 +90,10 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    public ResponseEntity<Object> updateStatus(String id, BookingStatusRequest body) {
+    public ResponseEntity<Object> updateStatus(String id, UpdateBookingStatusRequest body) {
         String error = "Error updating booking status";
-        if (!body.containsKey("status")) {
-            return message(500, error);
-        }
         return run(error, () -> {
-            Object status = body.get("status");
+            String status = body.status();
             if ("rejected".equals(status)) {
                 db.deleteBooking(id);
                 return message(200, "Booking rejected and deleted successfully");

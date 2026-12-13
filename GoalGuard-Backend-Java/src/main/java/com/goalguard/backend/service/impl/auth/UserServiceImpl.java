@@ -1,22 +1,21 @@
 package com.goalguard.backend.service.impl.auth;
 
-import com.goalguard.backend.service.auth.UserService;
-import com.goalguard.backend.dto.request.auth.UserWriteRequest;
-import com.goalguard.backend.dto.request.auth.ProfileUpdateRequest;
-import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
-import com.goalguard.backend.dto.response.auth.AccountDataResponse;
-import com.goalguard.backend.dto.response.auth.CreatedUserResponse;
-import com.goalguard.backend.dto.response.auth.UserResponse;
-import com.goalguard.backend.dto.response.auth.UserProfileResponse;
-import com.goalguard.backend.dto.response.auth.AccountResponse;
-import com.goalguard.backend.repository.auth.UserRepository;
-import com.goalguard.backend.entity.auth.UserEntity;
 import com.goalguard.backend.auth.LegacyToken;
-
+import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
+import com.goalguard.backend.dto.request.auth.CreateUserRequest;
+import com.goalguard.backend.dto.request.auth.ProfileUpdateRequest;
+import com.goalguard.backend.dto.request.auth.UpdateUserRequest;
+import com.goalguard.backend.dto.response.auth.AccountDataResponse;
+import com.goalguard.backend.dto.response.auth.AccountResponse;
+import com.goalguard.backend.dto.response.auth.CreatedUserResponse;
+import com.goalguard.backend.dto.response.auth.UserProfileResponse;
+import com.goalguard.backend.dto.response.auth.UserResponse;
+import com.goalguard.backend.entity.auth.UserEntity;
+import com.goalguard.backend.repository.auth.UserRepository;
+import com.goalguard.backend.service.auth.UserService;
+import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 class UserServiceImpl implements UserService {
@@ -57,7 +56,7 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public AccountResponse create(UserWriteRequest request) {
+    public AccountResponse create(CreateUserRequest request) {
         String email = request.email();
         String phone = request.phone();
         if (email == null || email.isBlank() || request.password() == null) {
@@ -85,7 +84,7 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public AccountResponse update(long id, UserWriteRequest request) {
+    public AccountResponse update(long id, UpdateUserRequest request) {
         String email = request.email();
         if (email == null || email.isBlank()) {
             return AccountResponse.message(400, "Email is required");

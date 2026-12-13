@@ -1,14 +1,13 @@
 package com.goalguard.backend.service.impl.booking;
 
-import com.goalguard.backend.service.booking.CourtService;
-import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.dto.request.booking.CreateCourtRequest;
+import com.goalguard.backend.dto.request.booking.UpdateCourtApprovalRequest;
+import com.goalguard.backend.dto.request.booking.UpdateCourtRequest;
 import com.goalguard.backend.repository.booking.BookingEntityRepository;
-
-import com.goalguard.backend.dto.request.booking.CourtRequest;
-
+import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.service.booking.CourtService;
 import java.sql.SQLException;
 import java.util.Map;
-
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -18,9 +17,6 @@ import static com.goalguard.backend.service.impl.booking.BookingResponses.*;
 @Service
 public class CourtServiceImpl implements CourtService {
     private static final String DUPLICATE_NAME = "Tên sân đã tồn tại";
-    private static final String[] EDITABLE_FIELDS = {
-        "name", "id_areas", "id_field_types", "id_users", "approval_status", "status", "price", "image", "description"
-    };
     private final BookingRepository db;
     private final BookingEntityRepository entities;
 
@@ -60,24 +56,31 @@ public class CourtServiceImpl implements CourtService {
     }
 
     @Override
-    public ResponseEntity<Object> add(CourtRequest body) {
+    public ResponseEntity<Object> add(CreateCourtRequest body) {
         return run("Error adding court", () -> {
-            Object name = body.get("name");
+            String name = body.name();
             if (db.courtNameExists(name, null)) {
                 return message(200, DUPLICATE_NAME);
             }
-            int id = entities.createCourt(name, body.get("id_areas"), body.get("id_field_types"), body.get("id_users"),
-                body.get("status"), body.get("price"), body.get("image"), body.get("description"));
-            return ResponseEntity.ok(echo(id, fields(body, "name", "id_areas", "id_field_types",
-                "id_users", "status", "price", "image", "description")));
+            int id = entities.createCourt(name, body.areaId(), body.fieldTypeId(), body.userId(),
+                body.status(), body.price(), body.image(), body.description());
+            return ResponseEntity.ok(echo(id, fields("name", name, "id_areas", body.areaId(), "id_field_types", body.fieldTypeId(),
+                "id_users", body.userId(), "status", body.status(), "price", body.price(),
+                "image", body.image(), "description", body.description())));
         });
     }
 
     @Override
-    public ResponseEntity<Object> update(String id, CourtRequest body) {
-        Map<String, Object> changes = fields(body, EDITABLE_FIELDS);
+    public ResponseEntity<Object> update(String id, UpdateCourtRequest body) {
+        Map<String, Object> changes = fields("name", body.name(), "id_areas", body.areaId(),
+            "id_field_types", body.fieldTypeId(), "approval_status", body.approvalStatus());
+        putIfSupplied(changes, "id_users", body.hasUserId(), body.userId());
+        putIfSupplied(changes, "status", body.hasStatus(), body.status());
+        putIfSupplied(changes, "price", body.hasPrice(), body.price());
+        putIfSupplied(changes, "image", body.hasImage(), body.image());
+        putIfSupplied(changes, "description", body.hasDescription(), body.description());
         if (changes.isEmpty()) {
-            return message(500, "Error updating court");
+            return message(400, "Không có thông tin sân để cập nhật");
         }
         return run("Error updating court", () -> {
             if (changes.containsKey("name") && db.courtNameExists(changes.get("name"), id)) {
@@ -89,14 +92,11 @@ public class CourtServiceImpl implements CourtService {
     }
 
     @Override
-    public ResponseEntity<Object> approval(String id, CourtRequest body) {
+    public ResponseEntity<Object> approval(String id, UpdateCourtApprovalRequest body) {
         String error = "Error updating approval status of court";
-        if (!body.containsKey("approval_status")) {
-            return message(400, "approval_status là bắt buộc");
-        }
         return run(error, () -> {
-            db.updateCourtApproval(id, body.get("approval_status"));
-            return ResponseEntity.ok(echo(id, fields(body, "approval_status")));
+            db.updateCourtApproval(id, body.approvalStatus());
+            return ResponseEntity.ok(echo(id, Map.of("approval_status", body.approvalStatus())));
         });
     }
 

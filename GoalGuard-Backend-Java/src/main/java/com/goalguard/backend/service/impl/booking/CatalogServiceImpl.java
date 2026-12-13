@@ -1,13 +1,12 @@
 package com.goalguard.backend.service.impl.booking;
 
-import com.goalguard.backend.service.booking.CatalogService;
-import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.dto.request.booking.CreateCatalogRequest;
+import com.goalguard.backend.dto.request.booking.UpdateCatalogRequest;
 import com.goalguard.backend.repository.booking.BookingEntityRepository;
-
-import com.goalguard.backend.dto.request.booking.CatalogRequest;
-
+import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.service.booking.CatalogService;
 import java.sql.SQLException;
-
+import java.util.Map;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -51,36 +50,36 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
-    public ResponseEntity<Object> add(String catalog, CatalogRequest body) {
+    public ResponseEntity<Object> add(String catalog, CreateCatalogRequest body) {
         Catalog item = Catalog.fromPath(catalog);
         String error = "Error adding " + item.singular;
-        if (!body.containsKey(item.column) || !body.containsKey("status")) {
-            return message(400, "Thiếu tên danh mục hoặc status");
+        String name = item == Catalog.FIELD_TYPES ? body.type() : body.name();
+        if (name == null) {
+            return message(400, "Thiếu tên danh mục");
         }
         return run(error, () -> {
-            Object name = body.get(item.column);
             if (db.catalogNameExists(item.table, item.column, name, null)) {
                 return message(200, item.duplicate);
             }
-            int id = entities.createCatalog(item.table, name, body.get("status"));
-            return ResponseEntity.ok(echo(id, fields(body, item.column, "status")));
+            int id = entities.createCatalog(item.table, name, body.status());
+            return ResponseEntity.ok(echo(id, Map.of(item.column, name, "status", body.status())));
         });
     }
 
     @Override
-    public ResponseEntity<Object> update(String catalog, String id, CatalogRequest body) {
+    public ResponseEntity<Object> update(String catalog, String id, UpdateCatalogRequest body) {
         Catalog item = Catalog.fromPath(catalog);
         String error = "Error updating " + item.singular;
-        if (!body.containsKey(item.column)) {
+        String name = item == Catalog.FIELD_TYPES ? body.type() : body.name();
+        if (name == null) {
             return message(400, "Thiếu tên danh mục");
         }
         return run(error, () -> {
-            Object name = body.get(item.column);
             if (db.catalogNameExists(item.table, item.column, name, id)) {
                 return message(200, item.duplicate);
             }
             db.updateCatalog(item.table, item.column, id, name);
-            return ResponseEntity.ok(echo(id, fields(body, item.column)));
+            return ResponseEntity.ok(echo(id, Map.of(item.column, name)));
         });
     }
 

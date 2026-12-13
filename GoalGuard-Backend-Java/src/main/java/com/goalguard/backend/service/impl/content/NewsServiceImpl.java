@@ -1,6 +1,7 @@
 package com.goalguard.backend.service.impl.content;
 
-import com.goalguard.backend.dto.request.content.NewsRequest;
+import com.goalguard.backend.dto.request.content.CreateNewsRequest;
+import com.goalguard.backend.dto.request.content.UpdateNewsRequest;
 import com.goalguard.backend.dto.response.content.NewsResponse;
 import com.goalguard.backend.entity.content.NewsEntity;
 import com.goalguard.backend.repository.content.NewsRepository;
@@ -35,7 +36,7 @@ public class NewsServiceImpl implements NewsService {
     }
 
     @Override
-    public void create(NewsRequest body) {
+    public void create(CreateNewsRequest body) {
         var entity = new NewsEntity();
         entity.setName(body.name());
         entity.setDescription(body.description());
@@ -45,7 +46,7 @@ public class NewsServiceImpl implements NewsService {
 
     @Override
     @Transactional
-    public void update(String id, NewsRequest body) {
+    public void update(String id, UpdateNewsRequest body) {
         news.findByLegacyId(id).ifPresent(entity -> {
             entity.setName(body.name());
             entity.setDescription(body.description());

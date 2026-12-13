@@ -1,14 +1,12 @@
 package com.goalguard.backend.service.impl.booking;
 
-import com.goalguard.backend.service.booking.ProductService;
-import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.dto.request.booking.CreateProductRequest;
+import com.goalguard.backend.dto.request.booking.UpdateProductRequest;
 import com.goalguard.backend.repository.booking.BookingEntityRepository;
-
-import com.goalguard.backend.dto.request.booking.ProductRequest;
-
+import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.service.booking.ProductService;
 import java.util.List;
 import java.util.Map;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -50,35 +48,37 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public ResponseEntity<Object> add(ProductRequest body) {
+    public ResponseEntity<Object> add(CreateProductRequest body) {
         return run("Error adding product", () -> {
-            Object name = body.get("name");
+            String name = body.name();
             if (db.productNameExists(name, null)) {
                 return message(200, DUPLICATE_NAME);
             }
-            int id = entities.createProduct(name, body.get("price"), body.get("quantity"), body.get("status"),
-                body.get("itemStatus"), body.get("id_product_type"), body.get("id_users"), body.get("image"));
-            return ResponseEntity.ok(echo(id, fields(body, "name", "price", "quantity", "status", "itemStatus",
-                "id_product_type", "id_users", "image")));
+            int id = entities.createProduct(name, body.price(), body.quantity(), body.status(),
+                body.itemStatus(), body.productTypeId(), body.userId(), body.image());
+            return ResponseEntity.ok(echo(id, fields("name", name, "price", body.price(), "quantity", body.quantity(), "status", body.status(),
+                "itemStatus", body.itemStatus(), "id_product_type", body.productTypeId(),
+                "id_users", body.userId(), "image", body.image())));
         });
     }
 
     @Override
-    public ResponseEntity<Object> update(String id, ProductRequest body) {
+    public ResponseEntity<Object> update(String id, UpdateProductRequest body) {
         return run("Error updating product", () -> {
             List<Map<String, Object>> rows = db.productColumns(id);
             if (rows.isEmpty()) {
                 return message(404, "Product not found");
             }
-            if (body.containsKey("name") && db.productNameExists(body.get("name"), id)) {
+            if (body.name() != null && db.productNameExists(body.name(), id)) {
                 return message(200, DUPLICATE_NAME);
             }
 
-            Map<String, Object> changes = fields(body, "name", "price", "quantity", "status", "id_product_type",
-                "id_user", "image");
-            if (body.containsKey("itemStatus")) {
-                changes.put("item_status", body.get("itemStatus"));
-            }
+            Map<String, Object> changes = fields("name", body.name(), "price", body.price(), "quantity", body.quantity());
+            putIfSupplied(changes, "status", body.hasStatus(), body.status());
+            putIfSupplied(changes, "id_product_type", body.hasProductTypeId(), body.productTypeId());
+            putIfSupplied(changes, "id_user", body.hasUserId(), body.userId());
+            putIfSupplied(changes, "image", body.hasImage(), body.image());
+            putIfSupplied(changes, "item_status", body.hasItemStatus(), body.itemStatus());
             Map<String, Object> current = rows.get(0);
             changes.entrySet().removeIf(entry -> sameValue(entry.getValue(), current.get(entry.getKey())));
 

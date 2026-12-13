@@ -111,7 +111,7 @@ class GoalGuardMySqlIntegrationTest {
                      "end_time":"15:30","payment_method":"cash"}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.timeRangeValid").isString());
+            .andExpect(jsonPath("$.message").value("Giờ kết thúc phải sau giờ bắt đầu"));
 
         mvc.perform(post("/api/orders/place-order").contentType("application/json")
                 .content("""
@@ -125,7 +125,7 @@ class GoalGuardMySqlIntegrationTest {
                     {"id_customer":1,"id_courts":1,"rating":2.5}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.ratingValid").isString());
+            .andExpect(jsonPath("$.message").value("JSON hoặc kiểu dữ liệu không hợp lệ"));
 
         String email = UUID.randomUUID() + "@example.test";
         jdbc.update("INSERT INTO users (email, password) VALUES (?, 'fixture')", email);
@@ -146,6 +146,49 @@ class GoalGuardMySqlIntegrationTest {
                     """))
             .andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT age FROM users WHERE id = ?", Integer.class, userId)).isEqualTo(21);
+    }
+
+    @Test
+    void usesDifferentRequestsForCreatingAndUpdatingCourts() throws Exception {
+        mvc.perform(post("/api/courts/add").contentType("application/json")
+                .content("""
+                    {"price":100000}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.name").isString())
+            .andExpect(jsonPath("$.errors.areaId").isString())
+            .andExpect(jsonPath("$.errors.fieldTypeId").isString());
+
+        String key = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO areas (name) VALUES (?)", key);
+        jdbc.update("INSERT INTO field_types (type) VALUES (?)", key);
+        int areaId = jdbc.queryForObject("SELECT id FROM areas WHERE name = ?", Integer.class, key);
+        int fieldTypeId = jdbc.queryForObject("SELECT id FROM field_types WHERE type = ?", Integer.class, key);
+
+        mvc.perform(post("/api/courts/add").contentType("application/json")
+                .content("""
+                    {"name":"%s","id_areas":%d,"id_field_types":%d,"price":100000,"image":"court.png"}
+                    """.formatted(key, areaId, fieldTypeId)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").isNumber());
+
+        int courtId = jdbc.queryForObject("SELECT id FROM courts WHERE name = ?", Integer.class, key);
+        mvc.perform(put("/api/courts/update/{id}", courtId).contentType("application/json")
+                .content("""
+                    {"price":150000,"image":null}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.price").value(150000));
+        var updated = jdbc.queryForMap("SELECT name, price, image FROM courts WHERE id = ?", courtId);
+        assertThat(updated).containsEntry("name", key).containsEntry("image", null);
+        assertThat((BigDecimal) updated.get("price")).isEqualByComparingTo("150000");
+
+        mvc.perform(put("/api/courts/update/{id}", courtId).contentType("application/json")
+                .content("""
+                    {"name":"   "}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.name").isString());
     }
 
     @Test

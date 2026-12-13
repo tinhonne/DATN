@@ -1,15 +1,13 @@
 package com.goalguard.backend.service.impl.booking;
 
-import com.goalguard.backend.service.booking.ResidenceRulesService;
-import com.goalguard.backend.repository.booking.BookingRepository;
-import com.goalguard.backend.repository.booking.BookingEntityRepository;
-
-import com.goalguard.backend.dto.request.booking.ResidenceRuleRequest;
+import com.goalguard.backend.dto.request.booking.CreateResidenceRuleRequest;
+import com.goalguard.backend.dto.request.booking.UpdateResidenceRuleRequest;
 import com.goalguard.backend.dto.response.booking.RuleResult;
-
+import com.goalguard.backend.repository.booking.BookingEntityRepository;
+import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.service.booking.ResidenceRulesService;
 import java.util.List;
 import java.util.Map;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -49,17 +47,17 @@ public class ResidenceRulesServiceImpl implements ResidenceRulesService {
     }
 
     @Override
-    public ResponseEntity<Object> add(ResidenceRuleRequest body) {
+    public ResponseEntity<Object> add(CreateResidenceRuleRequest body) {
         return run("Error adding residence rule", () -> {
-            entities.createResidenceRule(body.get("title"), body.get("content"));
+            entities.createResidenceRule(body.title(), body.content());
             return result(201, "Residence rule added successfully", true);
         });
     }
 
     @Override
-    public ResponseEntity<Object> update(String id, ResidenceRuleRequest body) {
+    public ResponseEntity<Object> update(String id, UpdateResidenceRuleRequest body) {
         return run("Error updating residence rule", () -> {
-            db.updateResidenceRule(id, body.get("title"), body.get("content"));
+            db.updateResidenceRule(id, body.title(), body.content());
             return result(200, "Residence rule updated successfully", true);
         });
     }

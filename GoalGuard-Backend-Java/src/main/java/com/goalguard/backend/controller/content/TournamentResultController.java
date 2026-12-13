@@ -1,18 +1,16 @@
 package com.goalguard.backend.controller.content;
 
-import com.goalguard.backend.dto.request.CreateRequest;
-import com.goalguard.backend.dto.request.content.TournamentResultRequest;
+import com.goalguard.backend.dto.request.content.CreateTournamentResultRequest;
+import com.goalguard.backend.dto.request.content.UpdateTournamentResultRequest;
 import com.goalguard.backend.dto.response.content.ContentMessageResponse;
 import com.goalguard.backend.dto.response.content.NamedTournamentResultResponse;
 import com.goalguard.backend.dto.response.content.TournamentResultChangedResponse;
 import com.goalguard.backend.dto.response.content.TournamentResultResponse;
 import com.goalguard.backend.service.content.TournamentResultService;
 import jakarta.validation.Valid;
-import jakarta.validation.groups.Default;
 import java.util.List;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -46,12 +44,12 @@ public class TournamentResultController {
     }
 
     @PostMapping
-    TournamentResultChangedResponse create(@Validated({Default.class, CreateRequest.class}) @RequestBody TournamentResultRequest body) {
+    TournamentResultChangedResponse create(@Valid @RequestBody CreateTournamentResultRequest body) {
         return results.create(body);
     }
 
     @PutMapping("/{id}")
-    ResponseEntity<?> update(@PathVariable String id, @Valid @RequestBody TournamentResultRequest body) {
+    ResponseEntity<?> update(@PathVariable String id, @Valid @RequestBody UpdateTournamentResultRequest body) {
         return results.update(id, body).<ResponseEntity<?>>map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.badRequest().body(new ContentMessageResponse("No fields provided for update")));
     }

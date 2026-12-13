@@ -1,12 +1,10 @@
 package com.goalguard.backend.controller.booking;
 
-import com.goalguard.backend.dto.request.CreateRequest;
-import com.goalguard.backend.dto.request.booking.CatalogRequest;
+import com.goalguard.backend.dto.request.booking.CreateCatalogRequest;
+import com.goalguard.backend.dto.request.booking.UpdateCatalogRequest;
 import com.goalguard.backend.service.booking.CatalogService;
 import jakarta.validation.Valid;
-import jakarta.validation.groups.Default;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -35,13 +33,13 @@ public class CatalogController {
     }
 
     @PostMapping("/add")
-    ResponseEntity<Object> add(@PathVariable("catalog") String catalog, @Validated({Default.class, CreateRequest.class}) @RequestBody CatalogRequest body) {
+    ResponseEntity<Object> add(@PathVariable("catalog") String catalog, @Valid @RequestBody CreateCatalogRequest body) {
         return service.add(catalog, body);
     }
 
     @PutMapping("/update/{id}")
     ResponseEntity<Object> update(@PathVariable("catalog") String catalog, @PathVariable("id") String id,
-                                  @Valid @RequestBody CatalogRequest body) {
+                                  @Valid @RequestBody UpdateCatalogRequest body) {
         return service.update(catalog, id, body);
     }
 

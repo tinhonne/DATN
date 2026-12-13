@@ -1,11 +1,11 @@
 package com.goalguard.backend.service.booking;
 
+import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
+import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
 import org.springframework.http.ResponseEntity;
-import com.goalguard.backend.dto.request.booking.BookingRequest;
-import com.goalguard.backend.dto.request.booking.BookingStatusRequest;
 
 public interface BookingService {
-    ResponseEntity<Object> book(BookingRequest body);
+    ResponseEntity<Object> book(CreateBookingRequest body);
 
     ResponseEntity<Object> report(String start, String end, String ownerId);
 
@@ -13,7 +13,7 @@ public interface BookingService {
 
     ResponseEntity<Object> byCourt(String courtId);
 
-    ResponseEntity<Object> updateStatus(String id, BookingStatusRequest body);
+    ResponseEntity<Object> updateStatus(String id, UpdateBookingStatusRequest body);
 
     ResponseEntity<Object> byUser(String userId);
 

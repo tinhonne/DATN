@@ -1,6 +1,7 @@
 package com.goalguard.backend.controller.content;
 
-import com.goalguard.backend.dto.request.content.NotificationRequest;
+import com.goalguard.backend.dto.request.content.CreateEmailNotificationRequest;
+import com.goalguard.backend.dto.request.content.CreateRoleNotificationRequest;
 import com.goalguard.backend.dto.response.content.ContentMessageResponse;
 import com.goalguard.backend.dto.response.content.NotificationCreatedResponse;
 import com.goalguard.backend.dto.response.content.NotificationResponse;
@@ -33,13 +34,13 @@ public class NotificationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    NotificationCreatedResponse create(@Valid @RequestBody NotificationRequest body) {
+    NotificationCreatedResponse create(@Valid @RequestBody CreateRoleNotificationRequest body) {
         return notifications.create(body);
     }
 
     @PostMapping("/createNotificationByEmail")
     @ResponseStatus(HttpStatus.CREATED)
-    NotificationCreatedResponse createByEmail(@Valid @RequestBody NotificationRequest body) {
+    NotificationCreatedResponse createByEmail(@Valid @RequestBody CreateEmailNotificationRequest body) {
         return notifications.createByEmail(body);
     }
 

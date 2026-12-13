@@ -1,17 +1,16 @@
 package com.goalguard.backend.service.impl.auth;
 
-import com.goalguard.backend.service.auth.EmployeeService;
-import com.goalguard.backend.dto.request.auth.EmployeeWriteRequest;
+import com.goalguard.backend.dto.request.auth.CreateEmployeeRequest;
+import com.goalguard.backend.dto.request.auth.UpdateEmployeeRequest;
 import com.goalguard.backend.dto.response.auth.AccountDataResponse;
-import com.goalguard.backend.dto.response.auth.EmployeeResponse;
 import com.goalguard.backend.dto.response.auth.AccountResponse;
-import com.goalguard.backend.repository.auth.EmployeeRepository;
+import com.goalguard.backend.dto.response.auth.EmployeeResponse;
 import com.goalguard.backend.entity.auth.EmployeeEntity;
-
+import com.goalguard.backend.repository.auth.EmployeeRepository;
+import com.goalguard.backend.service.auth.EmployeeService;
+import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 class EmployeeServiceImpl implements EmployeeService {
@@ -22,10 +21,7 @@ class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public AccountResponse add(EmployeeWriteRequest request) {
-        if (request.password() == null) {
-            return AccountResponse.message(400, "Password is required");
-        }
+    public AccountResponse add(CreateEmployeeRequest request) {
         try {
             employees.saveAndFlush(new EmployeeEntity(request.username(), request.email(),
                 PasswordReset.PASSWORDS.encode(request.password()), request.role(), request.status(),
@@ -37,7 +33,7 @@ class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public AccountResponse update(long id, EmployeeWriteRequest request) {
+    public AccountResponse update(long id, UpdateEmployeeRequest request) {
         try {
             int updated = employees.replace(id, request.username(), request.email(), request.role(),
                 request.status(), request.employeeCode());

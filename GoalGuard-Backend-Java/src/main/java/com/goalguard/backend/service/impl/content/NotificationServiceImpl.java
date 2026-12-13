@@ -1,6 +1,7 @@
 package com.goalguard.backend.service.impl.content;
 
-import com.goalguard.backend.dto.request.content.NotificationRequest;
+import com.goalguard.backend.dto.request.content.CreateEmailNotificationRequest;
+import com.goalguard.backend.dto.request.content.CreateRoleNotificationRequest;
 import com.goalguard.backend.dto.response.content.NotificationCreatedResponse;
 import com.goalguard.backend.dto.response.content.NotificationResponse;
 import com.goalguard.backend.entity.content.NotificationEntity;
@@ -41,28 +42,28 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public NotificationCreatedResponse create(NotificationRequest body) {
-        save(body, body.role());
-        send(body, notifications.findRecipientEmails(body.role()));
+    public NotificationCreatedResponse create(CreateRoleNotificationRequest body) {
+        save(body.title(), body.content(), body.role());
+        send(body.title(), body.content(), notifications.findRecipientEmails(body.role()));
         return success();
     }
 
     @Override
-    public NotificationCreatedResponse createByEmail(NotificationRequest body) {
-        save(body, null);
-        send(body, body.emails() == null ? List.of() : body.emails());
+    public NotificationCreatedResponse createByEmail(CreateEmailNotificationRequest body) {
+        save(body.title(), body.content(), null);
+        send(body.title(), body.content(), body.emails() == null ? List.of() : body.emails());
         return success();
     }
 
-    private void save(NotificationRequest body, String role) {
+    private void save(String title, String content, String role) {
         var notification = new NotificationEntity();
-        notification.setTitle(body.title());
-        notification.setContent(body.content());
+        notification.setTitle(title);
+        notification.setContent(content);
         notification.setRole(role);
         notifications.save(notification);
     }
 
-    private void send(NotificationRequest body, List<String> recipients) {
+    private void send(String title, String content, List<String> recipients) {
         JavaMailSender sender = mailProvider.getIfAvailable();
         if (sender == null || from.isBlank()) {
             if (!recipients.isEmpty()) {
@@ -79,8 +80,8 @@ public class NotificationServiceImpl implements NotificationService {
             var mail = new SimpleMailMessage();
             mail.setFrom(from);
             mail.setTo(recipient);
-            mail.setSubject(body.title());
-            mail.setText(body.content());
+            mail.setSubject(title);
+            mail.setText(content);
             try {
                 sender.send(mail);
             } catch (MailException exception) {

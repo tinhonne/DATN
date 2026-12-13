@@ -1,12 +1,11 @@
 package com.goalguard.backend.controller.booking;
 
-import com.goalguard.backend.dto.request.CreateRequest;
-import com.goalguard.backend.dto.request.booking.CourtRequest;
+import com.goalguard.backend.dto.request.booking.CreateCourtRequest;
+import com.goalguard.backend.dto.request.booking.UpdateCourtApprovalRequest;
+import com.goalguard.backend.dto.request.booking.UpdateCourtRequest;
 import com.goalguard.backend.service.booking.CourtService;
 import jakarta.validation.Valid;
-import jakarta.validation.groups.Default;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -44,17 +43,17 @@ public class CourtController {
     }
 
     @PostMapping("/add")
-    ResponseEntity<Object> add(@Validated({Default.class, CreateRequest.class}) @RequestBody CourtRequest body) {
+    ResponseEntity<Object> add(@Valid @RequestBody CreateCourtRequest body) {
         return service.add(body);
     }
 
     @PutMapping("/update/{id}")
-    ResponseEntity<Object> update(@PathVariable("id") String id, @Valid @RequestBody CourtRequest body) {
+    ResponseEntity<Object> update(@PathVariable("id") String id, @Valid @RequestBody UpdateCourtRequest body) {
         return service.update(id, body);
     }
 
     @PutMapping("/{id}/update-approval-status")
-    ResponseEntity<Object> approval(@PathVariable("id") String id, @Valid @RequestBody CourtRequest body) {
+    ResponseEntity<Object> approval(@PathVariable("id") String id, @Valid @RequestBody UpdateCourtApprovalRequest body) {
         return service.approval(id, body);
     }
 

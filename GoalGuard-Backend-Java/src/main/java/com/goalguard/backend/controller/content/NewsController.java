@@ -1,6 +1,7 @@
 package com.goalguard.backend.controller.content;
 
-import com.goalguard.backend.dto.request.content.NewsRequest;
+import com.goalguard.backend.dto.request.content.CreateNewsRequest;
+import com.goalguard.backend.dto.request.content.UpdateNewsRequest;
 import com.goalguard.backend.dto.response.content.ContentMessageResponse;
 import com.goalguard.backend.dto.response.content.NewsResponse;
 import com.goalguard.backend.service.content.NewsService;
@@ -36,13 +37,13 @@ public class NewsController {
     }
 
     @PostMapping
-    ContentMessageResponse create(@Valid @RequestBody NewsRequest body) {
+    ContentMessageResponse create(@Valid @RequestBody CreateNewsRequest body) {
         news.create(body);
         return new ContentMessageResponse("News created successfully");
     }
 
     @PutMapping("/{id}")
-    ContentMessageResponse update(@PathVariable String id, @Valid @RequestBody NewsRequest body) {
+    ContentMessageResponse update(@PathVariable String id, @Valid @RequestBody UpdateNewsRequest body) {
         news.update(id, body);
         return new ContentMessageResponse("News updated successfully");
     }

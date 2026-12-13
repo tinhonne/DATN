@@ -1,15 +1,14 @@
 package com.goalguard.backend.service.impl.booking;
 
-import com.goalguard.backend.service.booking.ReviewService;
-import com.goalguard.backend.repository.booking.BookingRepository;
-import com.goalguard.backend.repository.booking.BookingEntityRepository;
-
-import com.goalguard.backend.dto.request.booking.ReviewRequest;
+import com.goalguard.backend.dto.request.booking.CreateReviewRequest;
+import com.goalguard.backend.dto.request.booking.DeleteCustomerReviewRequest;
+import com.goalguard.backend.dto.request.booking.UpdateReviewRequest;
 import com.goalguard.backend.dto.response.booking.ReviewCreated;
-
+import com.goalguard.backend.repository.booking.BookingEntityRepository;
+import com.goalguard.backend.repository.booking.BookingRepository;
+import com.goalguard.backend.service.booking.ReviewService;
 import java.util.List;
 import java.util.Map;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -39,28 +38,18 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
-    public ResponseEntity<Object> add(ReviewRequest body) {
-        Object rating = body.get("rating");
-        Object customer = body.get("id_customer");
-        Object court = body.get("id_courts");
-        if (!hasValue(rating) || !hasValue(customer) || !hasValue(court)) {
-            return message(400, "Missing required fields");
-        }
-
+    public ResponseEntity<Object> add(CreateReviewRequest body) {
         return run("Error adding review", () -> {
-            int id = entities.createReview(rating, body.get("review_text"), customer, court);
+            int id = entities.createReview(body.rating(), body.reviewText(), body.customerId(), body.courtId());
             return ResponseEntity.ok(new ReviewCreated("Review added successfully", id));
         });
     }
 
     @Override
-    public ResponseEntity<Object> update(String id, ReviewRequest body) {
+    public ResponseEntity<Object> update(String id, UpdateReviewRequest body) {
         final String error = "Lỗi khi cập nhật";
-        if (!body.containsKey("rating") || !body.containsKey("review_text") || !body.containsKey("id_customer")) {
-            return message(400, "rating, review_text và id_customer là bắt buộc");
-        }
         return run(error, () -> {
-            int updated = db.updateReview(id, body.get("rating"), body.get("review_text"), body.get("id_customer"));
+            int updated = db.updateReview(id, body.rating(), body.reviewText(), body.customerId());
             return updated == 0
                 ? message(403, "Bạn không có quyền sửa đánh giá này hoặc đánh giá không tồn tại")
                 : message(200, "Cập nhật thành công");
@@ -76,13 +65,10 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
-    public ResponseEntity<Object> deleteByCustomer(String id, ReviewRequest body) {
+    public ResponseEntity<Object> deleteByCustomer(String id, DeleteCustomerReviewRequest body) {
         final String error = "Lỗi khi xóa";
-        if (!body.containsKey("id_customer")) {
-            return message(400, "id_customer là bắt buộc");
-        }
         return run(error, () -> {
-            int deleted = db.deleteCustomerReview(id, body.get("id_customer"));
+            int deleted = db.deleteCustomerReview(id, body.customerId());
             return deleted == 0 ? message(403, "Bạn không có quyền xóa đánh giá này")
                 : message(200, "Xóa thành công");
         });
