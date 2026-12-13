@@ -1,6 +1,11 @@
 package com.goalguard.backend;
 
+import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,8 +15,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -72,5 +79,55 @@ class GoalGuardMySqlIntegrationTest {
         mvc.perform(get("/api/notifications/isClient"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].title").value("Test notice"));
+    }
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void simultaneousBookingsOnlyReserveTheSlotOnce() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO users (email, password) VALUES (?, 'fixture')", suffix + "@example.test");
+        jdbc.update("INSERT INTO areas (name) VALUES (?)", suffix);
+        jdbc.update("INSERT INTO field_types (type) VALUES (?)", suffix);
+        int user = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Integer.class, suffix + "@example.test");
+        int area = jdbc.queryForObject("SELECT id FROM areas WHERE name = ?", Integer.class, suffix);
+        int fieldType = jdbc.queryForObject("SELECT id FROM field_types WHERE type = ?", Integer.class, suffix);
+        jdbc.update("INSERT INTO courts (name, id_areas, id_field_types, id_users, price) VALUES (?, ?, ?, ?, 100000)",
+            suffix, area, fieldType, user);
+        int court = jdbc.queryForObject("SELECT id FROM courts WHERE name = ?", Integer.class, suffix);
+
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var ready = new CountDownLatch(2);
+            var start = new CountDownLatch(1);
+            Callable<String> placeBooking = () -> {
+                ready.countDown();
+                if (!start.await(10, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timed out waiting for both requests");
+                }
+                return mvc.perform(post("/api/booking/book").contentType("application/json")
+                        .content("""
+                            {"user_id":%d,"court_id":%d,"booking_date":"2030-03-12","start_time":"15:30",
+                             "end_time":"16:30","payment_method":"cash","total_amount":1}
+                            """.formatted(user, court)))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            };
+            var first = executor.submit(placeBooking);
+            var second = executor.submit(placeBooking);
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            assertThat(new String[]{first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)})
+                .anyMatch(body -> body.contains("Booking time conflicts with existing booking"))
+                .anyMatch(body -> body.contains("total_amount"));
+            assertThat(jdbc.queryForList("SELECT total_amount FROM bookings WHERE court_id = ?", BigDecimal.class, court))
+                .containsExactly(new BigDecimal("112500.00"));
+        } finally {
+            executor.shutdownNow();
+            jdbc.update("DELETE FROM bookings WHERE court_id = ?", court);
+            jdbc.update("DELETE FROM courts WHERE id = ?", court);
+            jdbc.update("DELETE FROM field_types WHERE id = ?", fieldType);
+            jdbc.update("DELETE FROM areas WHERE id = ?", area);
+            jdbc.update("DELETE FROM users WHERE id = ?", user);
+        }
     }
 }

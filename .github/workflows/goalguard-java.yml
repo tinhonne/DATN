@@ -5,10 +5,14 @@ on:
       - 'migration/java-backend'
     paths:
       - 'GoalGuard-Backend-Java/**'
+      - 'GoalGuard-Client/**'
+      - 'GoalGuard-Admin/**'
       - '.github/workflows/goalguard-java.yml'
   pull_request:
     paths:
       - 'GoalGuard-Backend-Java/**'
+      - 'GoalGuard-Client/**'
+      - 'GoalGuard-Admin/**'
       - '.github/workflows/goalguard-java.yml'
 permissions:
   contents: read
@@ -61,3 +65,25 @@ jobs:
           GOALGUARD_DB_USER: goalguard
           GOALGUARD_DB_PASSWORD: ci-password
         run: mvn --batch-mode --no-transfer-progress verify
+  frontend-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [GoalGuard-Admin, GoalGuard-Client]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    env:
+      CI: 'false'
+      NODE_OPTIONS: --openssl-legacy-provider
+      REACT_APP_API_URL: http://localhost:8080/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - run: npm run build
