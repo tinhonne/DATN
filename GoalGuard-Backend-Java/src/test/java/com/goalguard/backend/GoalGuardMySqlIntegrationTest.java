@@ -1,6 +1,8 @@
 package com.goalguard.backend;
 
+import com.goalguard.backend.auth.LegacyToken;
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -33,6 +36,9 @@ class GoalGuardMySqlIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private LegacyToken tokens;
 
     @DynamicPropertySource
     static void configureDatabase(DynamicPropertyRegistry properties) {
@@ -113,11 +119,25 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors.ratingValid").isString());
 
-        mvc.perform(put("/api/user/updateProfile/{id}", 1).contentType("application/json")
+        String email = UUID.randomUUID() + "@example.test";
+        jdbc.update("INSERT INTO users (email, password) VALUES (?, 'fixture')", email);
+        long userId = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+        String token = tokens.issue(Map.of("id", userId));
+        mvc.perform(put("/api/user/updateProfile/{id}", userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType("application/json")
                 .content("""
                     {"age":20.5}
                     """))
             .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/user/updateProfile/{id}", userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType("application/json")
+                .content("""
+                    {"age":21}
+                    """))
+            .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT age FROM users WHERE id = ?", Integer.class, userId)).isEqualTo(21);
     }
 
     @Test
