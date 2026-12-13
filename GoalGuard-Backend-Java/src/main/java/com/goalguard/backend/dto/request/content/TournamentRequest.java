@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.goalguard.backend.dto.request.CreateRequest;
 import com.goalguard.backend.util.content.ContentRequestValues;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record TournamentRequest(ObjectNode fields) {
@@ -52,5 +53,29 @@ public record TournamentRequest(ObjectNode fields) {
     public boolean isTextFieldsValid() {
         return List.of("info", "status", "approval_status", "image").stream()
             .allMatch(field -> !fields.has(field) || value(field).isValueNode());
+    }
+
+    @Size(max = 255, message = "Tên giải đấu không được vượt quá 255 ký tự")
+    public String getName() {
+        var field = value("name");
+        return field != null && field.isValueNode() && !field.isNull() ? field.asText() : null;
+    }
+
+    @Size(max = 255, message = "Trạng thái giải đấu không được vượt quá 255 ký tự")
+    public String getStatus() {
+        var field = value("status");
+        return field != null && field.isValueNode() && !field.isNull() ? field.asText() : null;
+    }
+
+    @Size(max = 255, message = "Trạng thái duyệt giải đấu không được vượt quá 255 ký tự")
+    public String getApprovalStatus() {
+        var field = value("approval_status");
+        return field != null && field.isValueNode() && !field.isNull() ? field.asText() : null;
+    }
+
+    @Size(max = 500, message = "Đường dẫn ảnh giải đấu không được vượt quá 500 ký tự")
+    public String getImage() {
+        var field = value("image");
+        return field != null && field.isValueNode() && !field.isNull() ? field.asText() : null;
     }
 }

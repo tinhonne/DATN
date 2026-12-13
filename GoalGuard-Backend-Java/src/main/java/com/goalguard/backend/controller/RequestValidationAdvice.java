@@ -20,8 +20,8 @@ class RequestValidationAdvice {
         for (FieldError error : exception.getBindingResult().getFieldErrors()) {
             errors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
-        String message = errors.isEmpty() ? "Dữ liệu yêu cầu không hợp lệ"
-            : "Vui lòng kiểm tra các trường không hợp lệ";
+        String message = errors.size() == 1 ? errors.values().iterator().next()
+            : "Dữ liệu yêu cầu không hợp lệ";
         return new RequestValidationResponse(false, message, errors);
     }
 

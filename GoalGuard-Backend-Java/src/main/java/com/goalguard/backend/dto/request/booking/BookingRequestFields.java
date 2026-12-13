@@ -57,4 +57,9 @@ public abstract class BookingRequestFields {
             return null;
         }
     }
+
+    protected final String textValue(String name) {
+        Object value = get(name);
+        return value == null ? null : value.toString();
+    }
 }

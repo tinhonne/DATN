@@ -2,6 +2,8 @@ package com.goalguard.backend.dto.request.booking;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -47,11 +49,6 @@ public final class BookingRequest extends BookingRequestFields {
         return positiveId("court_id");
     }
 
-    @AssertTrue(message = "payment_method là bắt buộc")
-    public boolean isPaymentMethodValid() {
-        return hasText("payment_method");
-    }
-
     @AssertTrue(message = "booking_date phải là ngày hợp lệ theo định dạng yyyy-MM-dd")
     public boolean isBookingDateValid() {
         try {
@@ -80,5 +77,11 @@ public final class BookingRequest extends BookingRequestFields {
 
     public LocalTime endTimeValue() {
         return LocalTime.parse((String) get("end_time"));
+    }
+
+    @NotBlank(message = "Phương thức thanh toán không được để trống")
+    @Size(max = 255, message = "Phương thức thanh toán không được vượt quá 255 ký tự")
+    public String getPaymentMethod() {
+        return textValue("payment_method");
     }
 }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.goalguard.backend.dto.request.CreateRequest;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record TournamentResultRequest(ObjectNode fields) {
@@ -43,5 +44,11 @@ public record TournamentResultRequest(ObjectNode fields) {
     public boolean isTextFieldsValid() {
         return List.of("result_info", "image").stream()
             .allMatch(field -> !fields.has(field) || value(field).isValueNode());
+    }
+
+    @Size(max = 500, message = "Đường dẫn ảnh kết quả giải đấu không được vượt quá 500 ký tự")
+    public String getImage() {
+        var field = value("image");
+        return field != null && field.isValueNode() && !field.isNull() ? field.asText() : null;
     }
 }

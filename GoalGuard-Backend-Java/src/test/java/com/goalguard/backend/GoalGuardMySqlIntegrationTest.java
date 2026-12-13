@@ -94,8 +94,16 @@ class GoalGuardMySqlIntegrationTest {
                     {"email":"not-an-email","password":"   ","role":"isClient"}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.email").isString())
-            .andExpect(jsonPath("$.errors.password").isString());
+            .andExpect(jsonPath("$.errors.email").value("Email không đúng định dạng"))
+            .andExpect(jsonPath("$.errors.password").value("Mật khẩu không được để trống"));
+
+        mvc.perform(post("/api/notifications").contentType("application/json")
+                .content("""
+                    {"title":"%s","content":"Thông báo thử nghiệm"}
+                    """.formatted("a".repeat(256))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("Tiêu đề không được vượt quá 255 ký tự"))
+            .andExpect(jsonPath("$.errors.title").value("Tiêu đề không được vượt quá 255 ký tự"));
 
         mvc.perform(post("/api/booking/book").contentType("application/json")
                 .content("""

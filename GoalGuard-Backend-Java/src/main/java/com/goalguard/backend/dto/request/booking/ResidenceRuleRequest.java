@@ -1,7 +1,8 @@
 package com.goalguard.backend.dto.request.booking;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public final class ResidenceRuleRequest extends BookingRequestFields {
     @JsonProperty("title")
@@ -14,8 +15,9 @@ public final class ResidenceRuleRequest extends BookingRequestFields {
         set("content", value);
     }
 
-    @AssertTrue(message = "title là bắt buộc")
-    public boolean isTitleValid() {
-        return hasText("title");
+    @NotBlank(message = "Tiêu đề nội quy không được để trống")
+    @Size(max = 255, message = "Tiêu đề nội quy không được vượt quá 255 ký tự")
+    public String getTitle() {
+        return textValue("title");
     }
 }

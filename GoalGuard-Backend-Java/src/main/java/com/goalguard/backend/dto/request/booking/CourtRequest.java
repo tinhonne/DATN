@@ -3,6 +3,7 @@ package com.goalguard.backend.dto.request.booking;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.goalguard.backend.dto.request.CreateRequest;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Size;
 
 public final class CourtRequest extends BookingRequestFields {
     @JsonProperty("name")
@@ -83,5 +84,25 @@ public final class CourtRequest extends BookingRequestFields {
     @AssertTrue(message = "id_users phải là số nguyên dương khi có giá trị")
     public boolean isUserIdValid() {
         return get("id_users") == null || positiveId("id_users");
+    }
+
+    @Size(max = 255, message = "Tên sân không được vượt quá 255 ký tự")
+    public String getName() {
+        return textValue("name");
+    }
+
+    @Size(max = 255, message = "Trạng thái duyệt sân không được vượt quá 255 ký tự")
+    public String getApprovalStatus() {
+        return textValue("approval_status");
+    }
+
+    @Size(max = 255, message = "Trạng thái sân không được vượt quá 255 ký tự")
+    public String getStatus() {
+        return textValue("status");
+    }
+
+    @Size(max = 500, message = "Đường dẫn ảnh sân không được vượt quá 500 ký tự")
+    public String getImage() {
+        return textValue("image");
     }
 }
