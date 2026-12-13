@@ -16,7 +16,7 @@ import java.util.Base64;
 import java.util.Map;
 
 @Component
-class LegacyToken {
+public class LegacyToken {
     static final String ATTRIBUTE = "goalguard.auth.claims";
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
@@ -42,7 +42,10 @@ class LegacyToken {
         }
     }
 
-    Claims parse(String authorization) {
+    public Claims parse(String authorization) {
+        if (authorization == null || authorization.isBlank()) {
+            throw new IllegalArgumentException("Access token is required");
+        }
         String token = authorization.startsWith("Bearer ") ? authorization.substring(7) : authorization;
         try {
             String[] parts = token.split("\\.", -1);
@@ -75,6 +78,6 @@ class LegacyToken {
         return mac.doFinal(body.getBytes(StandardCharsets.UTF_8));
     }
 
-    record Claims(long userId, long issuedAt, long expiration) {
+    public record Claims(long userId, long issuedAt, long expiration) {
     }
 }
