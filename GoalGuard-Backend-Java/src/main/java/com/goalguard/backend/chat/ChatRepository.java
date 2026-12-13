@@ -21,20 +21,16 @@ class ChatRepository {
     }
 
     public Optional<ChatProfile> profile(long userId) {
-        if (userId < Integer.MIN_VALUE || userId > Integer.MAX_VALUE) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(entityManager.find(ChatUser.class, (int) userId))
-            .map(ChatUser::profile);
+        return entityManager.createQuery("""
+            SELECT new com.goalguard.backend.chat.ChatProfile(u.username, u.age, u.gender)
+            FROM UserEntity u WHERE u.id = :id
+            """, ChatProfile.class).setParameter("id", userId).getResultList().stream().findFirst();
     }
 
     public boolean isAdministrator(long userId) {
-        if (userId < Integer.MIN_VALUE || userId > Integer.MAX_VALUE) {
-            return false;
-        }
         return entityManager.createQuery("""
-            SELECT COUNT(u) FROM ChatUser u WHERE u.id = :id AND u.role = 'isAdmin'
-            """, Long.class).setParameter("id", (int) userId).getSingleResult() > 0;
+            SELECT COUNT(u) FROM UserEntity u WHERE u.id = :id AND u.role = 'isAdmin'
+            """, Long.class).setParameter("id", userId).getSingleResult() > 0;
     }
 
     public List<BookingFacts> completedBookings(long userId) {
