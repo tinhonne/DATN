@@ -40,7 +40,8 @@ class AuthController {
     ResponseEntity<?> register(@RequestBody Map<String, Object> body) {
         Object email = body.get("email");
         String password = (String) body.get("password");
-        if (email == null || password == null) {
+        Object role = body.get("role");
+        if (email == null || password == null || !("isClient".equals(role) || "isSeller".equals(role))) {
             return ResponseEntity.badRequest().body(TextNode.valueOf("Register fails"));
         }
         if (accounts.exists("SELECT id FROM users WHERE email = ?", email)) {
@@ -51,12 +52,13 @@ class AuthController {
                 INSERT INTO users (username, email, password, phone, role, status)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """, body.get("username"), email, PasswordReset.PASSWORDS.encode(password),
-                body.get("phone"), body.get("role"), body.get("status"));
+                body.get("phone"), role, "noactive");
             Map<String, Object> user = new LinkedHashMap<>();
             user.put("id", id);
-            for (String field : new String[]{"username", "email", "phone", "role", "status"}) {
+            for (String field : new String[]{"username", "email", "phone", "role"}) {
                 user.put(field, body.get(field));
             }
+            user.put("status", "noactive");
             return ResponseEntity.ok(user);
         } catch (DuplicateKeyException exception) {
             return ResponseEntity.ok(TextNode.valueOf("Email is exist"));

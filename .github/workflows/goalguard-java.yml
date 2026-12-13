@@ -15,6 +15,21 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+          MYSQL_DATABASE: goalguard
+          MYSQL_USER: goalguard
+          MYSQL_PASSWORD: ci-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping --silent"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 30
     defaults:
       run:
         working-directory: GoalGuard-Backend-Java
@@ -26,4 +41,23 @@ jobs:
           java-version: '17'
           cache: maven
           cache-dependency-path: GoalGuard-Backend-Java/pom.xml
-      - run: mvn --batch-mode --no-transfer-progress verify
+      - name: Prepare schema without seed data
+        working-directory: .
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          python - <<'PY' | docker exec -i "$MYSQL_CONTAINER" mysql -uroot -pci-root goalguard
+          from pathlib import Path
+          import re
+
+          dump = Path("Database/goalguard.sql").read_text(encoding="utf-8")
+          statements = re.findall(r"(?ms)^(?:CREATE|ALTER) TABLE [^`]*`[a-z_]+`.*?;[ \t]*$", dump)
+          print("\n".join(statements))
+          print(Path("GoalGuard-Backend-Java/database/01-notification-role.sql").read_text(encoding="utf-8"))
+          PY
+      - name: Verify Java backend
+        env:
+          GOALGUARD_INTEGRATION_DB_URL: jdbc:mysql://127.0.0.1:3306/goalguard?allowPublicKeyRetrieval=true&sslMode=DISABLED
+          GOALGUARD_DB_USER: goalguard
+          GOALGUARD_DB_PASSWORD: ci-password
+        run: mvn --batch-mode --no-transfer-progress verify

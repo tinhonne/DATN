@@ -3,7 +3,9 @@ package com.goalguard.backend.config;
 import java.nio.file.Path;
 import java.util.Arrays;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.filter.UrlHandlerFilter;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -23,6 +25,11 @@ public class WebConfiguration implements WebMvcConfigurer {
             .toArray(String[]::new);
         this.uploadRoot = Path.of(uploadRoot);
         this.legacyPublicRoot = Path.of(legacyPublicRoot);
+    }
+
+    @Bean
+    UrlHandlerFilter legacyApiPaths() {
+        return UrlHandlerFilter.trailingSlashHandler("/api/**").wrapRequest().build();
     }
 
     @Override
