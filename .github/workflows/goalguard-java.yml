@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'migration/java-backend'
+      - 'java'
     paths:
       - 'GoalGuard-Backend-Java/**'
       - 'GoalGuard-Client/**'
@@ -87,3 +88,4 @@ jobs:
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
       - run: npm run build
+
