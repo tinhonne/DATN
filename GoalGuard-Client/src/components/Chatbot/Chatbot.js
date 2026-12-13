@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import axios from "axios";
+import axiosClient from "../../apis/axiosClient";
 import "./chatbot.css";
 import {
   MessageOutlined,
@@ -13,57 +13,51 @@ export default function Chatbot() {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(10);
-  const [userContext, setUserContext] = useState(() => {
-    const saved = localStorage.getItem("chatbot_userContext");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [userContext, setUserContext] = useState(null);
   const [isRateLimited, setIsRateLimited] = useState(false);
   const rateLimitTimeoutRef = useRef(null);
 
-  // Tạo hoặc lấy sessionId từ localStorage
   const [sessionId] = useState(() => {
-    let id = localStorage.getItem("goalguard_session");
-    if (!id) {
-      id = "ss_" + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem("goalguard_session", id);
-    }
+    const key = "goalguard_chat_session";
+    const existing = localStorage.getItem(key);
+    if (existing) return existing;
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    const id = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(key, id);
     return id;
   });
 
   const scrollRef = useRef(null);
 
-  // 1. Lấy lịch sử chat khi mở khung chat 
   useEffect(() => {
-    if (open) {
-      fetchHistory();
-    }
-  }, [open]);
+    if (!open) return;
+    let active = true;
+    const fetchHistory = async () => {
+      try {
+        const result = await axiosClient.get("/chatbot/history", { params: { sessionId } });
+        if (!active) return;
+        const history = result?.data?.messages ?? [];
+        setMessages(history.map(message => ({
+          from: message.role === "user" ? "user" : "bot",
+          text: message.parts[0]?.text || "",
+        })).filter(message => message.text.trim() !== ""));
+      } catch (error) {
+        console.error("Lỗi lấy lịch sử:", error);
+      }
+    };
+    setMessages([]);
+    setUserContext(null);
+    fetchHistory();
+    return () => { active = false; };
+  }, [open, sessionId]);
 
-  // Tự động cuộn xuống cuối
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, loading]);
 
-  const fetchHistory = async () => {
-    try {
-      const res = await axios.get(`http://localhost:3100/api/chatbot/history?sessionId=${sessionId}`);
-      if (res.data.status) {
-        // Xử lý data trả về
-        const messagesArray = res.data.data.messages || [];
-        const history = messagesArray
-          .map(m => ({
-            from: m.role === "user" ? "user" : "bot",
-            text: m.parts[0]?.text || ""
-          }))
-          .filter(m => m.text.trim() !== "");
-        setMessages(history);
-      }
-    } catch (err) {
-      console.error("Lỗi lấy lịch sử:", err);
-    }
-  };
+  useEffect(() => () => clearTimeout(rateLimitTimeoutRef.current), []);
 
   const sendMessage = async () => {
     if (!text.trim() || loading) return;
@@ -78,32 +72,17 @@ export default function Chatbot() {
       return;
     }
 
-    // Lấy userId từ localStorage
-    const user = JSON.parse(localStorage.getItem("user"));
-    const userId = user?.id;
-    
-    if (!userId) {
-      setMessages((prev) => [...prev, { 
-        from: "bot", 
-        text: "Vui lòng đăng nhập để sử dụng tính năng này." 
-      }]);
-      return;
-    }
-
     const userMsg = { from: "user", text: text };
     setMessages((prev) => [...prev, userMsg]);
     setText("");
     setLoading(true);
 
     try {
-      const res = await axios.post("http://localhost:3100/api/chatbot/send", {
-        message: text,
-        sessionId: sessionId,
-        userId: userId,
-      });
+      const result = await axiosClient.post("/chatbot/send", { message: text, sessionId });
+      if (!result) throw new Error("Máy chủ không trả về kết quả");
 
-      if (res.data.status) {
-        const data = res.data.data;
+      if (result.status) {
+        const data = result.data;
         
         // Cập nhật rate limit info
         if (typeof data.rateLimitRemaining === "number") {
@@ -123,11 +102,7 @@ export default function Chatbot() {
           }
         }
         
-        // Cập nhật user context và lưu vào localStorage
-        if (data.userContext) {
-          setUserContext(data.userContext);
-          localStorage.setItem("chatbot_userContext", JSON.stringify(data.userContext));
-        }
+        setUserContext(data.userContext || null);
 
         // Thêm tin nhắn reply
         setMessages((prev) => [...prev, { from: "bot", text: data.reply }]);
@@ -138,7 +113,7 @@ export default function Chatbot() {
         }
       } else {
         // Xử lý lỗi rate limit (status: false)
-        if (res.data.data?.retryAfter) {
+        if (result.data?.retryAfter) {
           setRateLimitRemaining(0);
           setIsRateLimited(true);
           
@@ -150,12 +125,12 @@ export default function Chatbot() {
             setRateLimitRemaining(10);
             setIsRateLimited(false);
             console.log("Rate limit reset after retry period");
-          }, res.data.data.retryAfter * 1000);
+          }, result.data.retryAfter * 1000);
           
-          const retryMsg = `Bạn đã gửi quá nhiều tin nhắn. Vui lòng chờ ${res.data.data.retryAfter} giây.`;
+          const retryMsg = `Bạn đã gửi quá nhiều tin nhắn. Vui lòng chờ ${result.data.retryAfter} giây.`;
           setMessages((prev) => [...prev, { from: "bot", text: retryMsg }]);
         } else {
-          setMessages((prev) => [...prev, { from: "bot", text: res.data.message }]);
+          setMessages((prev) => [...prev, { from: "bot", text: result.message }]);
         }
       }
     } catch (error) {
@@ -171,8 +146,8 @@ export default function Chatbot() {
   const clearChat = async () => {
     if (window.confirm("Bạn có chắc chắn muốn xóa lịch sử trò chuyện?")) {
       try {
-        const res = await axios.post("http://localhost:3100/api/chatbot/clear-history", { sessionId });
-        if (res.data.status) {
+        const result = await axiosClient.post("/chatbot/clear-history", { sessionId });
+        if (result?.status) {
           setMessages([]);
           setRateLimitRemaining(10);
           setIsRateLimited(false);
