@@ -1,0 +1,29 @@
+name: GoalGuard Java
+on:
+  push:
+    branches:
+      - 'migration/java-backend'
+    paths:
+      - 'GoalGuard-Backend-Java/**'
+      - '.github/workflows/goalguard-java.yml'
+  pull_request:
+    paths:
+      - 'GoalGuard-Backend-Java/**'
+      - '.github/workflows/goalguard-java.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: GoalGuard-Backend-Java
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: GoalGuard-Backend-Java/pom.xml
+      - run: mvn --batch-mode --no-transfer-progress verify
