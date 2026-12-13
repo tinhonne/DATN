@@ -29,7 +29,7 @@ public class LegacyToken {
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 
-    String issue(Map<String, Object> user) {
+    String issue(Object user) {
         Instant now = Instant.now();
         try {
             String header = ENCODER.encodeToString(json.writeValueAsBytes(Map.of("alg", "HS256", "typ", "JWT")));

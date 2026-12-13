@@ -1,8 +1,8 @@
 package com.goalguard.backend.chat;
 
+import com.goalguard.backend.chat.ChatDtos.CourtRecommendation;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -26,7 +26,7 @@ class ChatPrompt {
     }
 
     Guidance instructions(String message, boolean firstMessage, ChatState.Session session,
-                          ChatProfile profile, UserInsight insight, List<Map<String, Object>> courts) {
+                          ChatProfile profile, UserInsight insight, List<CourtRecommendation> courts) {
         Matcher ageMatch = AGE.matcher(message);
         Integer enteredAge = ageMatch.find() ? Integer.valueOf(ageMatch.group(1)) : null;
         if (enteredAge != null && (enteredAge < 8 || enteredAge > 120)) {
@@ -93,7 +93,7 @@ class ChatPrompt {
         return new Guidance(phase, instruction);
     }
 
-    String fallback(Phase phase, List<Map<String, Object>> courts) {
+    String fallback(Phase phase, List<CourtRecommendation> courts) {
         if (phase == Phase.GREETING) {
             return "Chào bạn! Bạn muốn tìm sân hay cần mình tư vấn môn thể thao?";
         }
@@ -117,7 +117,7 @@ class ChatPrompt {
         return asked ? Phase.GENERAL : Phase.ASK_DEMOGRAPHIC;
     }
 
-    private String formatCourt(Map<String, Object> court) {
+    private String formatCourt(CourtRecommendation court) {
         return """
             %s
             Khu vực: %s
@@ -125,10 +125,10 @@ class ChatPrompt {
             Giá: %sđ/giờ
             Đánh giá: %s/5 (%s lượt)
             Link: %s/product-detail/%s
-            """.formatted(Objects.toString(court.get("name"), "Sân"),
-                Objects.toString(court.get("area_name"), "Chưa cập nhật"),
-                Objects.toString(court.get("field_type"), "Chưa cập nhật"),
-                court.get("price"), court.get("avg_rating"), court.get("review_count"), clientUrl, court.get("id"))
+            """.formatted(Objects.toString(court.name(), "Sân"),
+                Objects.toString(court.areaName(), "Chưa cập nhật"),
+                Objects.toString(court.fieldType(), "Chưa cập nhật"),
+                court.price(), court.averageRating(), court.reviewCount(), clientUrl, court.id())
             .strip();
     }
 

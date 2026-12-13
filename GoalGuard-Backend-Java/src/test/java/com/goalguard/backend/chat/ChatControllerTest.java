@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.goalguard.backend.auth.LegacyToken;
+import com.goalguard.backend.chat.ChatDtos.CourtRecommendation;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,6 +73,24 @@ class ChatControllerTest {
             .andExpect(jsonPath("$.status").value(true))
             .andExpect(jsonPath("$.data.reply").value("Chào bạn!"))
             .andExpect(jsonPath("$.data.rateLimitRemaining").value(9));
+    }
+
+    @Test
+    void recommendationsPreserveLegacyJsonFields() throws Exception {
+        when(tokens.parse("owner-token")).thenReturn(new LegacyToken.Claims(9, 0, 0));
+        var court = new CourtRecommendation(11, "Sân A", "150000.00", null, "court.png",
+            2, 3, "Hà Nội", "Tennis", "4.5000", 2);
+        when(chat.recommendations(9, 5, null)).thenReturn(new ChatService.Recommendations(List.of(court), false));
+
+        mvc.perform(get("/api/chatbot/recommended-courts").header(HttpHeaders.AUTHORIZATION, "owner-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].id_areas").value(2))
+            .andExpect(jsonPath("$.data[0].id_field_types").value(3))
+            .andExpect(jsonPath("$.data[0].area_name").value("Hà Nội"))
+            .andExpect(jsonPath("$.data[0].field_type").value("Tennis"))
+            .andExpect(jsonPath("$.data[0].price").value("150000.00"))
+            .andExpect(jsonPath("$.data[0].avg_rating").value("4.5000"))
+            .andExpect(jsonPath("$.data[0].review_count").value(2));
     }
 
     @Test

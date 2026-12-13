@@ -1,5 +1,6 @@
 package com.goalguard.backend.content;
 
+import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
@@ -8,24 +9,24 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/tournaments")
 class TournamentController {
-    private final TournamentRepository tournaments;
+    private final TournamentService tournaments;
 
-    TournamentController(TournamentRepository tournaments) {
+    TournamentController(TournamentService tournaments) {
         this.tournaments = tournaments;
     }
 
     @GetMapping
-    Object list() {
+    List<TournamentDto.Response> list() {
         return tournaments.all();
     }
 
     @GetMapping("/search")
-    Object search(@RequestParam(defaultValue = "undefined") String keyword) {
+    List<TournamentDto.Response> search(@RequestParam(defaultValue = "undefined") String keyword) {
         return tournaments.search(keyword);
     }
 
     @GetMapping("/user/{id}")
-    Object userTournaments(@PathVariable String id) {
+    List<TournamentDto.UserResponse> userTournaments(@PathVariable String id) {
         return tournaments.byUser(id);
     }
 
@@ -37,21 +38,19 @@ class TournamentController {
     }
 
     @PostMapping
-    Map<String, Object> create(@RequestBody Map<String, Object> body) {
+    TournamentDto.Changed create(@RequestBody TournamentDto.Request body) {
         return tournaments.create(body);
     }
 
     @PutMapping("/{id}")
-    ResponseEntity<Map<String, Object>> update(@PathVariable String id, @RequestBody Map<String, Object> body) {
-        if (!tournaments.hasUpdateFields(body)) {
-            return ResponseEntity.internalServerError().body(Map.of("message", "Error updating tournament"));
-        }
-        return ResponseEntity.ok(tournaments.update(id, body));
+    ResponseEntity<?> update(@PathVariable String id, @RequestBody TournamentDto.Request body) {
+        return tournaments.update(id, body).<ResponseEntity<?>>map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.internalServerError().body(Map.of("message", "Error updating tournament")));
     }
 
     @PutMapping("/{id}/approve")
-    ResponseEntity<Map<String, String>> approve(@PathVariable String id, @RequestBody Approval body) {
-        if (!tournaments.approve(id, body.approval_status())) {
+    ResponseEntity<Map<String, String>> approve(@PathVariable String id, @RequestBody TournamentDto.Approval body) {
+        if (!tournaments.approve(id, body.approvalStatus())) {
             return ResponseEntity.status(404).body(Map.of("message", "Tournament not found"));
         }
         return ResponseEntity.ok(Map.of("message", "Tournament approval status updated successfully"));
@@ -67,6 +66,4 @@ class TournamentController {
     ResponseEntity<Map<String, String>> databaseError() {
         return ResponseEntity.internalServerError().body(Map.of("message", "Tournament operation failed"));
     }
-
-    record Approval(String approval_status) {}
 }

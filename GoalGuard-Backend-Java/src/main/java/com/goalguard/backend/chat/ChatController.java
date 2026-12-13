@@ -1,9 +1,17 @@
 package com.goalguard.backend.chat;
 
+import static com.goalguard.backend.chat.ChatDtos.Response.failure;
+import static com.goalguard.backend.chat.ChatDtos.Response.success;
+
 import com.goalguard.backend.auth.LegacyToken;
+import com.goalguard.backend.chat.ChatDtos.ClearHistoryRequest;
+import com.goalguard.backend.chat.ChatDtos.History;
+import com.goalguard.backend.chat.ChatDtos.LoginRequired;
+import com.goalguard.backend.chat.ChatDtos.RateLimit;
+import com.goalguard.backend.chat.ChatDtos.Response;
+import com.goalguard.backend.chat.ChatDtos.SendRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +19,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,9 +44,9 @@ class ChatController {
     }
 
     @PostMapping("/send")
-    Map<String, Object> send(@RequestBody SendBody body,
-                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
-                             HttpServletRequest request) {
+    Response<?> send(@RequestBody SendRequest body,
+                     @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+                     HttpServletRequest request) {
         if (body.message() == null || body.message().isBlank()) {
             return failure("Vui lòng nhập tin nhắn");
         }
@@ -57,9 +66,9 @@ class ChatController {
         String rateKey = userId == 0 ? "guest:" + request.getRemoteAddr() : "user:" + userId;
         ChatState.RateResult rate = service.checkRate(rateKey);
         if (rate.retryAfter() > 0) {
-            return Map.of("status", false,
-                "message", "Bạn đã gửi quá nhiều tin nhắn. Vui lòng chờ " + rate.retryAfter() + " giây.",
-                "data", Map.of("retryAfter", rate.retryAfter()));
+            return new Response<>(false,
+                "Bạn đã gửi quá nhiều tin nhắn. Vui lòng chờ " + rate.retryAfter() + " giây.",
+                new RateLimit(rate.retryAfter()));
         }
 
         ChatService.ChatReply reply = service.send(new ChatState.SessionKey(userId, body.sessionId()),
@@ -69,44 +78,43 @@ class ChatController {
     }
 
     @PostMapping("/clear-history")
-    Map<String, Object> clearHistory(@RequestBody SessionBody body,
-                                     @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
-                                     String authorization) {
+    Response<?> clearHistory(@RequestBody ClearHistoryRequest body,
+                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                             String authorization) {
         long userId = resolveUser(authorization);
         if (!validSession(body.sessionId(), userId)) {
             return failure(sessionError(body.sessionId()));
         }
         service.clear(new ChatState.SessionKey(userId, body.sessionId()));
-        return Map.of("status", true, "message", "Xóa lịch sử trò chuyện thành công");
+        return success("Xóa lịch sử trò chuyện thành công", null);
     }
 
     @GetMapping("/history")
-    Map<String, Object> history(@RequestParam(required = false) String sessionId,
-                                 @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
-                                 String authorization) {
+    Response<?> history(@RequestParam(required = false) String sessionId,
+                        @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                        String authorization) {
         long userId = resolveUser(authorization);
         if (!validSession(sessionId, userId)) {
             return failure(sessionError(sessionId));
         }
         List<ChatState.ChatTurn> messages = service.history(new ChatState.SessionKey(userId, sessionId));
-        return success("Lấy lịch sử thành công", Map.of(
-            "sessionId", sessionId, "messageCount", messages.size(), "messages", messages));
+        return success("Lấy lịch sử thành công", new History(sessionId, messages.size(), messages));
     }
 
     @GetMapping("/user-insight")
-    Map<String, Object> userInsight(@RequestParam(required = false) Long userId,
-                                     @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
-                                     String authorization) {
+    Response<?> userInsight(@RequestParam(required = false) Long userId,
+                            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                            String authorization) {
         long verifiedUserId = resolveUser(authorization);
         verifyUser(verifiedUserId, userId);
         return success("Lấy user insight thành công", service.insight(verifiedUserId));
     }
 
     @GetMapping("/recommended-courts")
-    Map<String, Object> recommendedCourts(@RequestParam(required = false) Long userId,
-                                          @RequestParam(defaultValue = "5") int limit,
-                                          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
-                                          String authorization) {
+    Response<?> recommendedCourts(@RequestParam(required = false) Long userId,
+                                  @RequestParam(defaultValue = "5") int limit,
+                                  @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                                  String authorization) {
         long verifiedUserId = resolveUser(authorization);
         verifyUser(verifiedUserId, userId);
         int boundedLimit = limit == 0 ? ChatService.DEFAULT_LIMIT : Math.min(100, Math.max(1, limit));
@@ -117,8 +125,8 @@ class ChatController {
     }
 
     @GetMapping("/cache-stats")
-    Map<String, Object> cacheStats(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
-                                   String authorization) {
+    Response<?> cacheStats(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                           String authorization) {
         long verifiedUserId = resolveUser(authorization);
         verifyUser(verifiedUserId, null);
         if (!service.isAdministrator(verifiedUserId)) {
@@ -128,15 +136,15 @@ class ChatController {
     }
 
     @ExceptionHandler(AccessError.class)
-    ResponseEntity<Map<String, Object>> accessError(AccessError error) {
-        Map<String, Object> body = error.status == HttpStatus.UNAUTHORIZED
-            ? Map.of("status", false, "message", error.getMessage(), "data", Map.of("requireLogin", true))
+    ResponseEntity<Response<?>> accessError(AccessError error) {
+        Response<?> body = error.status == HttpStatus.UNAUTHORIZED
+            ? new Response<>(false, error.getMessage(), new LoginRequired(true))
             : failure(error.getMessage());
         return ResponseEntity.status(error.status).body(body);
     }
 
-    @ExceptionHandler(DataAccessException.class)
-    Map<String, Object> databaseError() {
+    @ExceptionHandler({DataAccessException.class, TransactionException.class})
+    Response<?> databaseError() {
         LOG.warn("Chatbot request unavailable due to a database error");
         return failure("Lỗi truy cập dữ liệu. Vui lòng thử lại sau.");
     }
@@ -172,17 +180,6 @@ class ChatController {
     private String sessionError(String sessionId) {
         return sessionId == null || sessionId.isBlank() ? "Thiếu sessionId" : "sessionId không hợp lệ";
     }
-
-    private static Map<String, Object> success(String message, Object data) {
-        return Map.of("status", true, "message", message, "data", data);
-    }
-
-    private static Map<String, Object> failure(String message) {
-        return Map.of("status", false, "message", message);
-    }
-
-    record SendBody(String message, String sessionId, Long userId) {}
-    record SessionBody(String sessionId) {}
 
     private static final class AccessError extends RuntimeException {
         private final HttpStatus status;

@@ -1,5 +1,11 @@
 package com.goalguard.backend.chat;
 
+import com.goalguard.backend.chat.ChatDtos.CacheStats;
+import com.goalguard.backend.chat.ChatDtos.CachedUser;
+import com.goalguard.backend.chat.ChatDtos.CourtRecommendation;
+import com.goalguard.backend.chat.ChatDtos.RateStats;
+import com.goalguard.backend.chat.ChatDtos.RateWindowStats;
+import com.goalguard.backend.chat.ChatDtos.Statistics;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -19,7 +25,7 @@ class ChatState {
     private static final int MAX_HISTORY = 50;
 
     private final BoundedStore<SessionKey, Session> sessions = new BoundedStore<>(512, Duration.ofHours(12));
-    private final BoundedStore<RecommendationKey, List<Map<String, Object>>> recommendations =
+    private final BoundedStore<RecommendationKey, List<CourtRecommendation>> recommendations =
         new BoundedStore<>(256, RECOMMENDATION_TTL);
     private final BoundedStore<String, RateWindow> rates = new BoundedStore<>(4096, Duration.ofMinutes(5));
 
@@ -31,11 +37,11 @@ class ChatState {
         return sessions.get(key);
     }
 
-    List<Map<String, Object>> cachedRecommendations(RecommendationKey key) {
+    List<CourtRecommendation> cachedRecommendations(RecommendationKey key) {
         return recommendations.get(key);
     }
 
-    void cacheRecommendations(RecommendationKey key, List<Map<String, Object>> courts) {
+    void cacheRecommendations(RecommendationKey key, List<CourtRecommendation> courts) {
         recommendations.put(key, List.copyOf(courts));
     }
 
@@ -43,22 +49,18 @@ class ChatState {
         return rates.getOrCreate(key, RateWindow::new).check(Instant.now());
     }
 
-    Map<String, Object> stats() {
+    Statistics stats() {
         Instant now = Instant.now();
         var cached = recommendations.snapshot();
         var tracked = rates.snapshot();
-        var cacheDetails = cached.entrySet().stream().map(entry -> Map.of(
-            "userId", Long.toString(entry.getKey().userId()),
-            "cachedCount", entry.getValue().value().size(),
-            "ageSeconds", Duration.between(entry.getValue().createdAt(), now).toSeconds(),
-            "isExpired", false)).toList();
+        var cacheDetails = cached.entrySet().stream().map(entry -> new CachedUser(
+            Long.toString(entry.getKey().userId()), entry.getValue().value().size(),
+            Duration.between(entry.getValue().createdAt(), now).toSeconds(), false)).toList();
         var rateDetails = tracked.values().stream().map(entry -> entry.value().stats(now)).toList();
-        return Map.of("cacheStats", Map.of("totalCachedUsers",
-                cached.keySet().stream().map(RecommendationKey::userId).distinct().count(),
-                "ttlSeconds", RECOMMENDATION_TTL.toSeconds(), "details", cacheDetails),
-            "rateLimitStats", Map.of("totalTrackedSessions", tracked.size(),
-                "maxMessagesPerMinute", MAX_MESSAGES, "details", rateDetails),
-            "conversationHistoryCount", sessions.snapshot().size());
+        return new Statistics(
+            new CacheStats(cached.keySet().stream().map(RecommendationKey::userId).distinct().count(),
+                RECOMMENDATION_TTL.toSeconds(), cacheDetails),
+            new RateStats(tracked.size(), MAX_MESSAGES, rateDetails), sessions.snapshot().size());
     }
 
     record SessionKey(long userId, String sessionId) {}
@@ -141,10 +143,9 @@ class ChatState {
             return new RateResult(MAX_MESSAGES - events.size(), 0);
         }
 
-        synchronized Map<String, Object> stats(Instant now) {
+        synchronized RateWindowStats stats(Instant now) {
             removeExpiredEvents(now);
-            return Map.of("messagesSinceMinute", events.size(), "isBlocked", now.isBefore(blockedUntil),
-                "blockedUntilSeconds", secondsUntil(now));
+            return new RateWindowStats(events.size(), now.isBefore(blockedUntil), secondsUntil(now));
         }
 
         private long secondsUntil(Instant now) {
