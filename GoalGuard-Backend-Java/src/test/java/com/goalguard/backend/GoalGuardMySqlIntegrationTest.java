@@ -112,6 +112,12 @@ class GoalGuardMySqlIntegrationTest {
                     """))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors.ratingValid").isString());
+
+        mvc.perform(put("/api/user/updateProfile/{id}", 1).contentType("application/json")
+                .content("""
+                    {"age":20.5}
+                    """))
+            .andExpect(status().isBadRequest());
     }
 
     @Test
