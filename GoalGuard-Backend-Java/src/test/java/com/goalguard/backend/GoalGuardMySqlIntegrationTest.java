@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -80,6 +81,40 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].title").value("Test notice"));
     }
+    @Test
+    void enforcesBookingTimeAndPreservesOrdersWhenTheirCourtIsDeleted() {
+        String key = UUID.randomUUID().toString();
+        String email = key + "@example.test";
+        jdbc.update("INSERT INTO users (email, password) VALUES (?, 'fixture')", email);
+        jdbc.update("INSERT INTO areas (name) VALUES (?)", key);
+        jdbc.update("INSERT INTO field_types (type) VALUES (?)", key);
+        jdbc.update("INSERT INTO products (name, price, quantity) VALUES (?, 100000, 2)", key);
+        int userId = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Integer.class, email);
+        int areaId = jdbc.queryForObject("SELECT id FROM areas WHERE name = ?", Integer.class, key);
+        int fieldTypeId = jdbc.queryForObject("SELECT id FROM field_types WHERE type = ?", Integer.class, key);
+        int productId = jdbc.queryForObject("SELECT id FROM products WHERE name = ?", Integer.class, key);
+        jdbc.update("INSERT INTO courts (name, id_areas, id_field_types, id_users) VALUES (?, ?, ?, ?)",
+            key, areaId, fieldTypeId, userId);
+        int courtId = jdbc.queryForObject("SELECT id FROM courts WHERE name = ?", Integer.class, key);
+
+        assertThatThrownBy(() -> jdbc.update("""
+            INSERT INTO bookings (user_id, court_id, booking_date, start_time, end_time, payment_method, total_amount)
+            VALUES (?, ?, '2030-03-12', '16:30', '15:30', 'cash', 100000)
+            """, userId, courtId)).hasMessageContaining("chk_bookings_time");
+        assertThatThrownBy(() -> jdbc.update("""
+            INSERT INTO orders (user_id, court_id, product_id, quantity, total_price)
+            VALUES (?, ?, ?, 0, 0)
+            """, userId, courtId, productId)).hasMessageContaining("chk_orders_quantity");
+
+        jdbc.update("""
+            INSERT INTO orders (user_id, court_id, product_id, quantity, total_price)
+            VALUES (?, ?, ?, 1, 100000)
+            """, userId, courtId, productId);
+        jdbc.update("DELETE FROM courts WHERE id = ?", courtId);
+        var order = jdbc.queryForMap("SELECT court_id, quantity FROM orders WHERE user_id = ?", userId);
+        assertThat(order).containsEntry("court_id", null).containsEntry("quantity", 1);
+    }
+
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void simultaneousBookingsOnlyReserveTheSlotOnce() throws Exception {

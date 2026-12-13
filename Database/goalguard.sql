@@ -62,7 +62,8 @@ CREATE TABLE `bookings` (
   `end_time` time NOT NULL,
   `payment_method` varchar(255) NOT NULL,
   `total_amount` decimal(10,2) NOT NULL,
-  `status` varchar(255) DEFAULT 'pending'
+  `status` varchar(255) DEFAULT 'pending',
+  CONSTRAINT `chk_bookings_time` CHECK (`end_time` > `start_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 --
@@ -307,7 +308,8 @@ CREATE TABLE `orders` (
   `total_price` decimal(10,2) NOT NULL,
   `payment_method` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp(),
-  `status` enum('pending','approved','final','rejected') DEFAULT 'pending'
+  `status` enum('pending','approved','final','rejected') DEFAULT 'pending',
+  CONSTRAINT `chk_orders_quantity` CHECK (`quantity` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 --
@@ -627,7 +629,7 @@ ALTER TABLE `areas`
 ALTER TABLE `bookings`
   ADD PRIMARY KEY (`id`),
   ADD KEY `user_id` (`user_id`),
-  ADD KEY `court_id` (`court_id`);
+  ADD KEY `ix_bookings_court_date` (`court_id`, `booking_date`);
 
 --
 -- Indexes for table `courts`
@@ -670,7 +672,8 @@ ALTER TABLE `notifications`
 ALTER TABLE `orders`
   ADD PRIMARY KEY (`id`),
   ADD KEY `user_id` (`user_id`),
-  ADD KEY `product_id` (`product_id`);
+  ADD KEY `product_id` (`product_id`),
+  ADD KEY `ix_orders_court` (`court_id`);
 
 --
 -- Indexes for table `password_reset_tokens`
@@ -858,7 +861,8 @@ ALTER TABLE `employees`
 --
 ALTER TABLE `orders`
   ADD CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  ADD CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`);
+  ADD CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`),
+  ADD CONSTRAINT `fk_orders_court` FOREIGN KEY (`court_id`) REFERENCES `courts` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `password_reset_tokens`

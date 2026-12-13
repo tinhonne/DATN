@@ -1,6 +1,7 @@
 package com.goalguard.backend.chat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.goalguard.backend.dto.response.chat.ChatResponses.ChatTurn;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
-class GeminiChatClient {
+public class GeminiChatClient {
     private static final int MAX_REPLY_LENGTH = 4_000;
     private final RestClient http;
     private final String apiKey;
@@ -32,11 +33,11 @@ class GeminiChatClient {
             .requestFactory(factory).build();
     }
 
-    boolean isConfigured() {
+    public boolean isConfigured() {
         return !apiKey.isEmpty();
     }
 
-    String reply(String instructions, List<ChatState.ChatTurn> messages) {
+    public String reply(String instructions, List<ChatTurn> messages) {
         JsonNode result = http.post()
             .uri("/v1beta/models/{model}:generateContent", model)
             .header("x-goog-api-key", apiKey)

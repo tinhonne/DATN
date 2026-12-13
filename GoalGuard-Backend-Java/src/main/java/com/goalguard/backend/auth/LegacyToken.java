@@ -17,7 +17,7 @@ import java.util.Map;
 
 @Component
 public class LegacyToken {
-    static final String ATTRIBUTE = "goalguard.auth.claims";
+    public static final String ATTRIBUTE = "goalguard.auth.claims";
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
     private static final Duration LIFETIME = Duration.ofDays(30);
@@ -29,7 +29,7 @@ public class LegacyToken {
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 
-    String issue(Object user) {
+    public String issue(Object user) {
         Instant now = Instant.now();
         try {
             String header = ENCODER.encodeToString(json.writeValueAsBytes(Map.of("alg", "HS256", "typ", "JWT")));
