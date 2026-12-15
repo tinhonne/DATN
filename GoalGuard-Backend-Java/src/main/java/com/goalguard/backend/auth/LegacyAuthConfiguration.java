@@ -2,13 +2,12 @@ package com.goalguard.backend.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-
-import java.io.IOException;
 
 @Configuration
 class LegacyAuthConfiguration implements WebMvcConfigurer {
@@ -40,7 +39,8 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
                     return false;
                 }
             }
-        }).addPathPatterns("/api/user", "/api/user/**", "/api/employee", "/api/employee/**");
+        }).addPathPatterns("/api/user", "/api/user/**", "/api/employee", "/api/employee/**",
+            "/api/courts/delete/*", "/api/booking/my-court-cancellations");
     }
 
     private static void reject(HttpServletResponse response, int status, String message) throws IOException {

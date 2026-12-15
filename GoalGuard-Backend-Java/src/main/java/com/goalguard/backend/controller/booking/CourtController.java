@@ -1,5 +1,6 @@
 package com.goalguard.backend.controller.booking;
 
+import com.goalguard.backend.auth.LegacyToken;
 import com.goalguard.backend.dto.request.booking.CreateCourtRequest;
 import com.goalguard.backend.dto.request.booking.UpdateCourtApprovalRequest;
 import com.goalguard.backend.dto.request.booking.UpdateCourtRequest;
@@ -58,7 +59,10 @@ public class CourtController {
     }
 
     @DeleteMapping("/delete/{id}")
-    ResponseEntity<Object> delete(@PathVariable("id") String id) {
-        return service.delete(id);
+    ResponseEntity<Object> delete(@PathVariable("id") int id,
+                                  @RequestParam(required = false) Integer confirmedBookingCount,
+                                  @RequestParam(required = false) Integer confirmedPaidCount,
+                                  @RequestAttribute(LegacyToken.ATTRIBUTE) LegacyToken.Claims claims) {
+        return service.delete(id, claims.userId(), confirmedBookingCount, confirmedPaidCount);
     }
 }

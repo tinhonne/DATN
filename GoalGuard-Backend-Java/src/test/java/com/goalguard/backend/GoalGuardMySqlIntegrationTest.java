@@ -2,6 +2,8 @@ package com.goalguard.backend;
 
 import com.goalguard.backend.auth.LegacyToken;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -223,6 +225,114 @@ class GoalGuardMySqlIntegrationTest {
         jdbc.update("DELETE FROM courts WHERE id = ?", courtId);
         var order = jdbc.queryForMap("SELECT court_id, quantity FROM orders WHERE user_id = ?", userId);
         assertThat(order).containsEntry("court_id", null).containsEntry("quantity", 1);
+    }
+
+    @Test
+    void deletesCourtWithOnlyPastBookingsAndKeepsTheHistory() throws Exception {
+        long admin = insertCourtRemovalUser("isAdmin");
+        long customer = insertCourtRemovalUser("isClient");
+        int court = insertCourtForRemoval();
+        insertCourtRemovalBooking(court, customer, courtRemovalToday().minusDays(1), "final");
+
+        mvc.perform(delete("/api/courts/delete/{id}", court)
+                .header(HttpHeaders.AUTHORIZATION, removalToken(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.upcomingBookings").value(0));
+
+        mvc.perform(get("/api/courts/{id}", court)).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT status FROM bookings WHERE court_id = ?", String.class, court))
+            .isEqualTo("final");
+        assertThat(jdbc.queryForObject("SELECT deleted_at IS NOT NULL FROM courts WHERE id = ?",
+            Boolean.class, court)).isTrue();
+    }
+
+    @Test
+    void cancelsUpcomingBookingsOnlyAfterConfirmationAndNotifiesTheirOwners() throws Exception {
+        long admin = insertCourtRemovalUser("isAdmin");
+        long buyer = insertCourtRemovalUser("isClient");
+        long other = insertCourtRemovalUser("isClient");
+        int court = insertCourtForRemoval();
+        LocalDate date = courtRemovalToday();
+        int past = insertCourtRemovalBooking(court, buyer, date.minusDays(1), "approved");
+        int paid = insertCourtRemovalBooking(court, buyer, date.plusDays(1), "final");
+        int pending = insertCourtRemovalBooking(court, other, date.plusDays(2), "pending");
+
+        mvc.perform(delete("/api/courts/delete/{id}", court)).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/courts/delete/{id}", court)
+                .header(HttpHeaders.AUTHORIZATION, removalToken(other)))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/courts/delete/{id}", court)
+                .header(HttpHeaders.AUTHORIZATION, removalToken(admin)))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.upcomingBookings").value(2))
+            .andExpect(jsonPath("$.paidBookings").value(1));
+        assertThat(jdbc.queryForObject("SELECT status FROM bookings WHERE id = ?", String.class, pending))
+            .isEqualTo("pending");
+
+        mvc.perform(delete("/api/courts/delete/{id}", court)
+                .header(HttpHeaders.AUTHORIZATION, removalToken(admin))
+                .param("confirmedBookingCount", "2").param("confirmedPaidCount", "0"))
+            .andExpect(status().isConflict());
+        mvc.perform(delete("/api/courts/delete/{id}", court)
+                .header(HttpHeaders.AUTHORIZATION, removalToken(admin))
+                .param("confirmedBookingCount", "2").param("confirmedPaidCount", "1"))
+            .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT status FROM bookings WHERE id = ?", String.class, past))
+            .isEqualTo("approved");
+        assertThat(jdbc.queryForObject("SELECT status_before_court_cancellation FROM bookings WHERE id = ?",
+            String.class, paid)).isEqualTo("final");
+
+        mvc.perform(get("/api/booking/my-court-cancellations")
+                .header(HttpHeaders.AUTHORIZATION, removalToken(buyer)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].bookingId").value(paid))
+            .andExpect(jsonPath("$[0].paid").value(true));
+        mvc.perform(get("/api/booking/my-court-cancellations")
+                .header(HttpHeaders.AUTHORIZATION, removalToken(other)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].bookingId").value(pending));
+        mvc.perform(post("/api/booking/book").contentType("application/json")
+                .content("""
+                    {"user_id":%d,"court_id":%d,"booking_date":"%s","start_time":"09:00",
+                     "end_time":"10:00","payment_method":"cash"}
+                    """.formatted(buyer, court, date.plusDays(3))))
+            .andExpect(status().isConflict());
+    }
+
+    private long insertCourtRemovalUser(String role) {
+        String email = UUID.randomUUID() + "@example.test";
+        jdbc.update("INSERT INTO users (email, password, role) VALUES (?, 'fixture', ?)", email, role);
+        return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+    }
+
+    private int insertCourtForRemoval() {
+        String key = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO areas (name) VALUES (?)", key);
+        jdbc.update("INSERT INTO field_types (type) VALUES (?)", key);
+        int area = jdbc.queryForObject("SELECT id FROM areas WHERE name = ?", Integer.class, key);
+        int fieldType = jdbc.queryForObject("SELECT id FROM field_types WHERE type = ?", Integer.class, key);
+        jdbc.update("INSERT INTO courts (name, id_areas, id_field_types, price) VALUES (?, ?, ?, 100000)",
+            key, area, fieldType);
+        return jdbc.queryForObject("SELECT id FROM courts WHERE name = ?", Integer.class, key);
+    }
+
+    private int insertCourtRemovalBooking(int court, long user, LocalDate date, String status) {
+        jdbc.update("""
+            INSERT INTO bookings (user_id, court_id, booking_date, start_time, end_time, payment_method, total_amount, status)
+            VALUES (?, ?, ?, '09:00', '10:00', 'cash', 100000, ?)
+            """, user, court, date, status);
+        return jdbc.queryForObject("SELECT id FROM bookings WHERE court_id = ? AND booking_date = ?",
+            Integer.class, court, date);
+    }
+
+    private static LocalDate courtRemovalToday() {
+        return LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+    }
+
+    private String removalToken(long userId) {
+        return "Bearer " + tokens.issue(Map.of("id", userId));
     }
 
     @Test

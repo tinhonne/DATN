@@ -8,17 +8,13 @@ import com.goalguard.backend.entity.booking.ProductEntity;
 import com.goalguard.backend.entity.booking.ProductTypeEntity;
 import com.goalguard.backend.entity.booking.ResidenceRuleEntity;
 import com.goalguard.backend.entity.booking.ReviewEntity;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalTime;
-
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
-
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,10 +26,7 @@ public class BookingEntityRepository {
     public BigDecimal lockCourtPrice(Object courtId) {
         Integer id = integer(courtId);
         CourtEntity court = id == null ? null : entities.find(CourtEntity.class, id, LockModeType.PESSIMISTIC_WRITE);
-        if (court == null || court.price() == null) {
-            throw new DataRetrievalFailureException("Court price unavailable");
-        }
-        return court.price();
+        return court == null || court.isDeleted() ? null : court.price();
     }
 
     public int createBooking(Object userId, Object courtId, LocalDate date, LocalTime start, LocalTime end,

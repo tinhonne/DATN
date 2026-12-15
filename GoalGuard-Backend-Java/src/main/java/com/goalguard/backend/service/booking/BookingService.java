@@ -2,9 +2,13 @@ package com.goalguard.backend.service.booking;
 
 import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
 import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
+import com.goalguard.backend.dto.response.booking.CourtCancellationNotice;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 
 public interface BookingService {
+    List<CourtCancellationNotice> courtCancellations(long userId);
+
     ResponseEntity<Object> book(CreateBookingRequest body);
 
     ResponseEntity<Object> report(String start, String end, String ownerId);

@@ -59,6 +59,7 @@ jobs:
           statements = re.findall(r"(?ms)^(?:CREATE|ALTER) TABLE [^`]*`[a-z_]+`.*?;[ \t]*$", dump)
           print("\n".join(statements))
           print(Path("GoalGuard-Backend-Java/database/01-notification-role.sql").read_text(encoding="utf-8"))
+          print(Path("GoalGuard-Backend-Java/database/03-court-removal.sql").read_text(encoding="utf-8"))
           PY
       - name: Verify Java backend
         env:
@@ -88,4 +89,3 @@ jobs:
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
       - run: npm run build
-

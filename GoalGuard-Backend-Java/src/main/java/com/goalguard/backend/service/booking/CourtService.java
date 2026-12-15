@@ -22,5 +22,5 @@ public interface CourtService {
 
     ResponseEntity<Object> approval(String id, UpdateCourtApprovalRequest body);
 
-    ResponseEntity<Object> delete(String id);
+    ResponseEntity<Object> delete(int id, long operatorId, Integer confirmedBookingCount, Integer confirmedPaidCount);
 }

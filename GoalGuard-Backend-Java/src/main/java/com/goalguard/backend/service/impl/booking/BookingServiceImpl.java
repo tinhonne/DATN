@@ -2,6 +2,7 @@ package com.goalguard.backend.service.impl.booking;
 
 import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
 import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
+import com.goalguard.backend.dto.response.booking.CourtCancellationNotice;
 import com.goalguard.backend.repository.booking.BookingEntityRepository;
 import com.goalguard.backend.repository.booking.BookingRepository;
 import com.goalguard.backend.service.booking.BookingService;
@@ -36,6 +37,11 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    public List<CourtCancellationNotice> courtCancellations(long userId) {
+        return db.courtCancellations(userId);
+    }
+
+    @Override
     public ResponseEntity<Object> book(CreateBookingRequest body) {
         LocalDate date;
         LocalTime start;
@@ -57,6 +63,9 @@ public class BookingServiceImpl implements BookingService {
         Integer courtId = body.courtId();
         // Lock the court before checking its schedule, even when the date has no bookings.
         BigDecimal rate = entities.lockCourtPrice(courtId);
+        if (rate == null) {
+            return message(409, "Sân hiện không thể đặt lịch");
+        }
         if (db.bookingOverlaps(courtId, date, start, end)) {
             return message(200, "Booking time conflicts with existing booking");
         }

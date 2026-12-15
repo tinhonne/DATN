@@ -1,83 +1,79 @@
 
-import { BarsOutlined, NotificationTwoTone } from '@ant-design/icons';
-import { Layout, List, Row, Select } from 'antd';
+import { BarsOutlined, BellOutlined } from '@ant-design/icons';
+import { Badge, Button, Layout, List, Popover, Row } from 'antd';
 import React, { useEffect, useState } from 'react';
-import { NavLink, useHistory } from "react-router-dom";
+import { NavLink, useHistory, useLocation } from "react-router-dom";
 import DropdownAvatar from "../../DropdownMenu/dropdownMenu";
 import styles from './header.module.css';
-
-const { Option } = Select;
+import bookingApi from '../../../apis/bookingApi';
 
 const { Header } = Layout;
 
 function Topbar() {
 
-  const [countNotification, setCountNotification] = useState(0);
-  const [notification, setNotification] = useState([]);
-  const [visible, setVisible] = useState(false);
-  const [visiblePopover, setVisiblePopover] = useState(false);
-  const [titleNotification, setTitleNotification] = useState('');
-  const [contentNotification, setContentNotification] = useState('');
-  const [visibleDrawer, setVisibleDrawer] = useState(false);
-  const [userData, setUserData] = useState([]);
-  const [cart, setCart] = useState();
-
+  const [notices, setNotices] = useState([]);
+  const [noticeError, setNoticeError] = useState(false);
+  const [loadingNotices, setLoadingNotices] = useState(false);
+  const [, setVisibleDrawer] = useState(false);
   const history = useHistory();
+  const location = useLocation();
+  const token = localStorage.getItem('token');
 
   const handleLink = (link) => {
     setVisibleDrawer(false);
     history.push(link);
-  }
-
-  const content = (
-    <div>
-      {notification.map((values, index) => {
-        return (
-          <div>
-            <List.Item style={{ padding: 0, margin: 0 }}>
-              <List.Item.Meta
-                style={{ width: 250, margin: 0 }}
-                avatar={<NotificationTwoTone style={{ fontSize: '20px', color: '#08c' }} />}
-                title={<a onClick={() => handleNotification(values.content, values.title)}>{values.title}</a>}
-                description={<p className={styles.fixLine} dangerouslySetInnerHTML={{ __html: values.content }}></p>}
-              />
-            </List.Item>
-          </div>
-        )
-      })}
-    </div>
-  );
-
-  const handleNotification = (valuesContent, valuesTitile) => {
-    setVisible(true);
-    setVisiblePopover(visible !== visible)
-    setContentNotification(valuesContent);
-    setTitleNotification(valuesTitile);
-  }
-
-  const handleVisibleChange = (visible) => {
-    setVisiblePopover(visible);
   };
-
-  const handleOk = () => {
-    setVisible(false);
-  }
 
   const showDrawer = () => {
     setVisibleDrawer(true);
   };
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const local = localStorage.getItem("user");
-        const user = JSON.parse(local);
-        setUserData(user);
-      } catch (error) {
-        console.log('Failed to fetch profile user:' + error);
+  const loadNotices = React.useCallback(async () => {
+    if (!token) {
+      setNotices([]);
+      return;
+    }
+    setLoadingNotices(true);
+    try {
+      const result = await bookingApi.getCourtCancellationNotices();
+      if (localStorage.getItem('token') === token) {
+        setNotices(Array.isArray(result) ? result : []);
+        setNoticeError(!Array.isArray(result));
       }
-    })();
-  }, [])
+    } catch {
+      setNoticeError(true);
+    } finally {
+      setLoadingNotices(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    loadNotices();
+  }, [loadNotices, location.pathname]);
+
+  const cancellationList = (
+    <List
+      style={{ width: 300, maxHeight: 330, overflowY: 'auto' }}
+      loading={loadingNotices}
+      locale={{ emptyText: noticeError ? 'Không tải được thông báo' : 'Chưa có thông báo hủy sân' }}
+      dataSource={notices}
+      rowKey="bookingId"
+      renderItem={notice => (
+        <List.Item>
+          <List.Item.Meta
+            title={'Lịch #' + notice.bookingId + ' đã bị hủy'}
+            description={
+              <>
+                <div>Sân {notice.courtName} đã ngừng hoạt động.</div>
+                <div>{notice.bookingDate} · {notice.startTime.slice(0, 5)}–{notice.endTime.slice(0, 5)}</div>
+                {notice.paid && <div>Lịch đã thanh toán. Vui lòng liên hệ để được hỗ trợ.</div>}
+              </>
+            }
+          />
+        </List.Item>
+      )}
+    />
+  );
 
   return (
     <Header
@@ -113,7 +109,15 @@ function Topbar() {
         <div style={{ position: 'relative', display: 'flex', float: 'right', alignItems: "center", cursor: 'pointer' }}>
          
        
-          <Row>
+          <Row align="middle" gutter={12}>
+            {token && (
+              <Popover title="Thông báo hủy sân" content={cancellationList} trigger="click"
+                onVisibleChange={open => { if (open) loadNotices(); }}>
+                <Badge count={notices.length}>
+                  <Button aria-label="Thông báo hủy sân" type="text" icon={<BellOutlined />} />
+                </Badge>
+              </Popover>
+            )}
             <DropdownAvatar key="avatar" />
           </Row>
       

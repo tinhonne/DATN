@@ -1,9 +1,12 @@
 package com.goalguard.backend.controller.booking;
 
+import com.goalguard.backend.auth.LegacyToken;
 import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
 import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
+import com.goalguard.backend.dto.response.booking.CourtCancellationNotice;
 import com.goalguard.backend.service.booking.BookingService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,6 +14,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/booking")
 public class BookingController {
     private final BookingService service;
+
+    @GetMapping("/my-court-cancellations")
+    List<CourtCancellationNotice> courtCancellations(@RequestAttribute(LegacyToken.ATTRIBUTE) LegacyToken.Claims claims) {
+        return service.courtCancellations(claims.userId());
+    }
 
     BookingController(BookingService service) {
         this.service = service;

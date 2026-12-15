@@ -76,7 +76,7 @@ public class ChatRepository {
 
     public List<CourtRecommendation> recommendations(UserInsight.Technical preferences, int limit) {
         StringBuilder where = new StringBuilder("""
-            c.status = 'active' AND c.approval_status = 'approved'
+            c.deleted_at IS NULL AND c.status = 'active' AND c.approval_status = 'approved'
             AND c.price BETWEEN :minPrice AND :maxPrice
             """);
         List<Long> fieldTypes = preferences.preferredFieldTypeIds();

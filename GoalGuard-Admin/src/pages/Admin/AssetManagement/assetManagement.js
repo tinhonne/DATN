@@ -201,46 +201,43 @@ const AssetManagement = () => {
             }
     }
 
-    const handleDeleteCategory = async (id) => {
+    const handleDeleteCategory = async (id, confirmedBookingCount, confirmedPaidCount) => {
         setLoading(true);
         try {
-            await courtsManagementApi.deleteCourt(id).then(response => {
-                if (response.message === "Không thể xóa sân này vì đã có đặt sân liên kết đến nó.") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            "Không thể xóa sân này vì đã có đặt sân liên kết đến nó.",
-
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa sân thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa sân thành công',
-
-                    });
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            const result = await courtsManagementApi.deleteCourt(id, confirmedBookingCount, confirmedPaidCount);
+            notification.success({
+                message: result.message,
+                description: result.upcomingBookings > 0
+                    ? 'Đã hủy ' + result.upcomingBookings + ' lịch và gửi thông báo trong ứng dụng.'
+                    : undefined
+            });
+            await handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            const response = error.response;
+            const details = response?.data;
+            if (response?.status === 409 && details?.upcomingBookings > 0) {
+                Modal.confirm({
+                    title: 'Sân còn lịch chưa kết thúc',
+                    content: (
+                        <>
+                            <p>Còn {details.upcomingBookings} lịch chưa kết thúc. Khi xác nhận, hệ thống sẽ hủy các lịch này, thông báo cho người đặt và xóa sân.</p>
+                            {details.paidBookings > 0 && (
+                                <p>Có {details.paidBookings} lịch đã thanh toán. Cần xử lý hoàn tiền riêng.</p>
+                            )}
+                        </>
+                    ),
+                    okText: 'Hủy lịch, thông báo và xóa sân',
+                    cancelText: 'Giữ sân',
+                    okButtonProps: { danger: true },
+                    onOk: () => handleDeleteCategory(id, details.upcomingBookings, details.paidBookings)
+                });
+            } else {
+                notification.error({ message: details?.message || 'Không thể xóa sân' });
+            }
+        } finally {
+            setLoading(false);
         }
-    }
+    };
 
     const handleEditCategory = (id) => {
         console.log(id);

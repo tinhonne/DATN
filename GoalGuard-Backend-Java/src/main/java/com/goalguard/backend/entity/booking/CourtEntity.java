@@ -1,13 +1,13 @@
 package com.goalguard.backend.entity.booking;
 
-import java.math.BigDecimal;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "courts")
@@ -31,6 +31,13 @@ public class CourtEntity {
 
     @Column(name = "approval_status", insertable = false, updatable = false)
     private String approvalStatus;
+
+    @Column(name = "deleted_at", insertable = false, updatable = false)
+    private LocalDateTime deletedAt;
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 
     @Column(name = "status")
     private String status;

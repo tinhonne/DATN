@@ -1,7 +1,9 @@
 package com.goalguard.backend.repository.booking;
 
+import com.goalguard.backend.dto.response.booking.CourtCancellationNotice;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
@@ -10,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -48,6 +49,10 @@ public class BookingRepository {
         INNER JOIN users u ON p.id_user = u.id
         INNER JOIN product_types pt ON p.id_product_type = pt.id
         """;
+    private static final String UPCOMING_BOOKINGS = """
+        court_id = ? AND (booking_date > ? OR (booking_date = ? AND end_time > ?))
+          AND COALESCE(status, 'pending') IN ('pending', 'approved', 'final')
+        """;
     private final JdbcTemplate jdbc;
 
     public BookingRepository(JdbcTemplate jdbc) {
@@ -59,7 +64,7 @@ public class BookingRepository {
         return !rows("""
             SELECT id FROM bookings
             WHERE court_id = ? AND booking_date = ?
-              AND start_time < ? AND end_time > ?
+              AND start_time < ? AND end_time > ? AND NOT (status <=> 'cancelled_by_court')
             LIMIT 1
             FOR UPDATE
             """, courtId, date, end, start).isEmpty();
@@ -110,11 +115,23 @@ public class BookingRepository {
     }
 
     public void deleteBooking(String id) {
-        update("DELETE FROM bookings WHERE id = ?", id);
+        update("DELETE FROM bookings WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", id);
     }
 
     public void updateBookingStatus(String id, Object status) {
-        update("UPDATE bookings SET status = ? WHERE id = ?", status, id);
+        update("UPDATE bookings SET status = ? WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", status, id);
+    }
+
+    public List<CourtCancellationNotice> courtCancellations(long userId) {
+        return jdbc.query("""
+            SELECT b.id, c.name, b.booking_date, b.start_time, b.end_time,
+                   b.status_before_court_cancellation
+            FROM bookings b JOIN courts c ON c.id = b.court_id
+            WHERE b.user_id = ? AND b.status = 'cancelled_by_court' AND c.deleted_at IS NOT NULL
+            ORDER BY c.deleted_at DESC, b.id DESC
+            LIMIT 30
+            """, (rs, row) -> new CourtCancellationNotice(rs.getInt(1), rs.getString(2), rs.getString(3),
+                rs.getString(4), rs.getString(5), "final".equalsIgnoreCase(rs.getString(6))), userId);
     }
 
     public List<Map<String, Object>> catalogs(String table) {
@@ -142,27 +159,30 @@ public class BookingRepository {
     }
 
     public List<Map<String, Object>> courts() {
-        return rows(SELECT_COURTS);
+        return rows(SELECT_COURTS + " WHERE c.deleted_at IS NULL");
     }
 
     public List<Map<String, Object>> courtById(String id) {
-        return rows(SELECT_COURTS + " WHERE c.id = ?", id);
+        return rows(SELECT_COURTS + " WHERE c.id = ? AND c.deleted_at IS NULL", id);
     }
 
     public List<Map<String, Object>> searchCourts(String keyword) {
-        return rows("SELECT * FROM courts WHERE name LIKE ?", keyword);
+        return rows("SELECT * FROM courts WHERE name LIKE ? AND deleted_at IS NULL", keyword);
     }
 
     public List<Map<String, Object>> courtsByUser(String userId) {
-        return rows(SELECT_COURTS + " WHERE c.id_users = ?", userId);
+        return rows(SELECT_COURTS + " WHERE c.id_users = ? AND c.deleted_at IS NULL", userId);
     }
 
     public List<Map<String, Object>> courtsByArea(String areaId) {
-        return rows(SELECT_COURTS + " WHERE c.id_areas = ?", areaId);
+        return rows(SELECT_COURTS + " WHERE c.id_areas = ? AND c.deleted_at IS NULL", areaId);
     }
 
     public boolean courtNameExists(Object name, String excludedId) {
-        return nameExists("courts", "name", name, excludedId);
+        String sql = "SELECT id FROM courts WHERE name = ? AND deleted_at IS NULL";
+        return excludedId == null
+            ? !rows(sql + " LIMIT 1", name).isEmpty()
+            : !rows(sql + " AND id <> ? LIMIT 1", name, excludedId).isEmpty();
     }
 
     public void updateCourt(String id, Map<String, Object> changes) {
@@ -170,11 +190,34 @@ public class BookingRepository {
     }
 
     public void updateCourtApproval(String id, Object approval) {
-        update("UPDATE courts SET approval_status = ? WHERE id = ?", approval, id);
+        update("UPDATE courts SET approval_status = ? WHERE id = ? AND deleted_at IS NULL", approval, id);
     }
 
-    public void deleteCourt(String id) {
-        update("DELETE FROM courts WHERE id = ?", id);
+    public boolean isAdministrator(long userId) {
+        Integer matches = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id = ? AND role = 'isAdmin'",
+            Integer.class, userId);
+        return matches != null && matches > 0;
+    }
+
+    public boolean lockActiveCourt(int courtId) {
+        return !rows("SELECT id FROM courts WHERE id = ? AND deleted_at IS NULL FOR UPDATE", courtId).isEmpty();
+    }
+
+    public List<String> lockUpcomingBookingStatuses(int courtId, LocalDateTime now) {
+        return jdbc.queryForList("SELECT COALESCE(status, 'pending') FROM bookings WHERE " + UPCOMING_BOOKINGS
+            + " FOR UPDATE", String.class, courtId, now.toLocalDate(), now.toLocalDate(), now.toLocalTime());
+    }
+
+    public void cancelUpcomingBookings(int courtId, LocalDateTime now) {
+        update("""
+            UPDATE bookings
+            SET status_before_court_cancellation = COALESCE(status, 'pending'), status = 'cancelled_by_court'
+            WHERE
+            """ + UPCOMING_BOOKINGS, courtId, now.toLocalDate(), now.toLocalDate(), now.toLocalTime());
+    }
+
+    public void softDeleteCourt(int courtId, LocalDateTime now) {
+        update("UPDATE courts SET deleted_at = ? WHERE id = ?", now, courtId);
     }
 
     public List<Map<String, Object>> products() {

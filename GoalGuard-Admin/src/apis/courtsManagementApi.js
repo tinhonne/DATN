@@ -17,13 +17,14 @@ const courtsManagementApi = {
             throw error;
         }
     },
-    async deleteCourt(id) {
-        try {
-            const response = await axiosClient.delete(`/courts/delete/${id}`);
-            return response;
-        } catch (error) {
-            throw error;
+    async deleteCourt(id, confirmedBookingCount, confirmedPaidCount) {
+        const result = await axiosClient.delete('/courts/delete/' + id, {
+            params: { confirmedBookingCount, confirmedPaidCount }
+        });
+        if (result instanceof Error || result?.isAxiosError) {
+            throw result;
         }
+        return result;
     },
     async getCourtById(id) {
         try {

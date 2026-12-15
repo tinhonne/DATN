@@ -1,6 +1,10 @@
 import axiosClient from "./axiosClient";
 
 const bookingApi = {
+    async getCourtCancellationNotices() {
+        return axiosClient.get('/booking/my-court-cancellations');
+    },
+
     async bookCourt(data) {
         const url = '/booking/book';
         try {
