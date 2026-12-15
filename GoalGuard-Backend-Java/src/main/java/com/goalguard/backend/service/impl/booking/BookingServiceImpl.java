@@ -104,11 +104,13 @@ public class BookingServiceImpl implements BookingService {
         return run(error, () -> {
             String status = body.status();
             if ("rejected".equals(status)) {
-                db.deleteBooking(id);
-                return message(200, "Booking rejected and deleted successfully");
+                return db.deleteBooking(id) == 0
+                    ? message(409, "Lịch đã bị hủy do sân ngừng hoạt động hoặc không còn tồn tại")
+                    : message(200, "Booking rejected and deleted successfully");
             }
-            db.updateBookingStatus(id, status);
-            return message(200, "Booking status updated successfully");
+            return db.updateBookingStatus(id, status) == 0
+                ? message(409, "Lịch đã bị hủy do sân ngừng hoạt động hoặc không còn tồn tại")
+                : message(200, "Booking status updated successfully");
         });
     }
 

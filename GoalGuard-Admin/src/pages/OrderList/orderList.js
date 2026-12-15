@@ -312,11 +312,12 @@ const OrderList = () => {
                                 size="small"
                                 icon={<EditOutlined />}
                                 style={{ width: 150, borderRadius: 15, height: 30 }}
+                                disabled={record.status === 'cancelled_by_court'}
                                 onClick={() => handleEditOrder(record.id)}
                             >
                                 Chỉnh sửa
                             </Button>
-                            {record.status === 'final' ? (
+                            {(record.status === 'final' || record.status_before_court_cancellation === 'final') ? (
                                 <Button
                                     type="primary"
                                     onClick={() => handlePrintInvoice(record)}

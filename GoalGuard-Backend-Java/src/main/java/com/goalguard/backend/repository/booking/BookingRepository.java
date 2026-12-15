@@ -114,12 +114,12 @@ public class BookingRepository {
             """, id);
     }
 
-    public void deleteBooking(String id) {
-        update("DELETE FROM bookings WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", id);
+    public int deleteBooking(String id) {
+        return update("DELETE FROM bookings WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", id);
     }
 
-    public void updateBookingStatus(String id, Object status) {
-        update("UPDATE bookings SET status = ? WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", status, id);
+    public int updateBookingStatus(String id, Object status) {
+        return update("UPDATE bookings SET status = ? WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", status, id);
     }
 
     public List<CourtCancellationNotice> courtCancellations(long userId) {
