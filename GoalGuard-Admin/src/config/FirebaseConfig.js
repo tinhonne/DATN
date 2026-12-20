@@ -3,7 +3,7 @@
 // src.firebase.js
 import {initializeApp} from "firebase/app";
 import {getFirestore} from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { connectStorageEmulator, getStorage } from "firebase/storage";
 import { getDatabase } from "firebase/database";
 
 // TODO: Add SDKs for Firebase products that you want to use
@@ -25,7 +25,24 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
+const useLocalStorageEmulator =
+  process.env.NODE_ENV === "development" &&
+  process.env.REACT_APP_USE_FIREBASE_EMULATOR !== "false";
+
+function createStorage() {
+  if (!useLocalStorageEmulator) {
+    return getStorage(app);
+  }
+
+  const projectId = process.env.REACT_APP_FIREBASE_PROJECT_ID || "goalguard";
+  const bucket = process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || "goalguard.appspot.com";
+  const localApp = initializeApp({ projectId, storageBucket: bucket }, "goalguard-storage-local");
+  const emulatorStorage = getStorage(localApp);
+  connectStorageEmulator(emulatorStorage, "127.0.0.1", 9199);
+  return emulatorStorage;
+}
+
+export const storage = createStorage();
 export const database = getDatabase(app);
 
 export default app;

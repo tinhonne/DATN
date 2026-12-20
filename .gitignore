@@ -16,3 +16,8 @@ yarn-error.log*
 # editor
 .vscode/
 .idea/
+
+# Local Firebase Storage Emulator exports and debug logs
+/.firebase-local-data/
+/firebase-debug*.log
+/storage-debug*.log
