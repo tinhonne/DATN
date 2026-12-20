@@ -1,5 +1,6 @@
 package com.goalguard.backend.payment;
 
+import com.goalguard.backend.config.ApiRoutes;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
@@ -17,7 +18,6 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +25,6 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 @RestController
-@RequestMapping("/api/payment")
 class PayPalController {
     private static final Logger LOG = LoggerFactory.getLogger(PayPalController.class);
     private final RestClient paypal;
@@ -45,7 +44,7 @@ class PayPalController {
         this.clientOrigin = URI.create(clientUrl);
     }
 
-    @PostMapping("/pay")
+    @PostMapping(ApiRoutes.PAY_PAL_CREATE_ORDER)
     ResponseEntity<Map<String, String>> createOrder(@RequestBody CreatePayment request) {
         try {
             Map<String, Object> body = orderBody(request);
@@ -70,7 +69,7 @@ class PayPalController {
         }
     }
 
-    @GetMapping("/executePayment")
+    @GetMapping(ApiRoutes.PAY_PAL_CAPTURE_ORDER)
     ResponseEntity<Map<String, String>> captureOrder(
             @RequestParam(required = false) String paymentId,
             @RequestParam(required = false) String token) {

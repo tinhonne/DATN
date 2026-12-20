@@ -1,5 +1,6 @@
 package com.goalguard.backend.controller.chat;
 
+import com.goalguard.backend.config.ApiRoutes;
 import jakarta.validation.Valid;
 
 import static com.goalguard.backend.dto.response.chat.ChatResponses.Response.failure;
@@ -30,12 +31,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/chatbot")
 class ChatController {
     private static final Logger LOG = LoggerFactory.getLogger(ChatController.class);
     private static final Pattern SESSION_ID = Pattern.compile("[a-zA-Z0-9_-]{10,128}");
@@ -47,7 +46,7 @@ class ChatController {
         this.tokens = tokens;
     }
 
-    @PostMapping("/send")
+    @PostMapping(ApiRoutes.CHAT_SEND)
     Response<?> send(@Valid @RequestBody SendRequest body,
                      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
                      HttpServletRequest request) {
@@ -75,7 +74,7 @@ class ChatController {
             success("Gửi tin nhắn thành công", reply);
     }
 
-    @PostMapping("/clear-history")
+    @PostMapping(ApiRoutes.CHAT_CLEAR_HISTORY)
     Response<?> clearHistory(@Valid @RequestBody ClearHistoryRequest body,
                              @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                              String authorization) {
@@ -87,7 +86,7 @@ class ChatController {
         return success("Xóa lịch sử trò chuyện thành công", null);
     }
 
-    @GetMapping("/history")
+    @GetMapping(ApiRoutes.CHAT_HISTORY)
     Response<?> history(@RequestParam(required = false) String sessionId,
                         @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                         String authorization) {
@@ -99,7 +98,7 @@ class ChatController {
         return success("Lấy lịch sử thành công", new History(sessionId, messages.size(), messages));
     }
 
-    @GetMapping("/user-insight")
+    @GetMapping(ApiRoutes.CHAT_USER_INSIGHT)
     Response<?> userInsight(@RequestParam(required = false) Long userId,
                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                             String authorization) {
@@ -108,7 +107,7 @@ class ChatController {
         return success("Lấy user insight thành công", service.insight(verifiedUserId));
     }
 
-    @GetMapping("/recommended-courts")
+    @GetMapping(ApiRoutes.CHAT_RECOMMENDED_COURTS)
     Response<?> recommendedCourts(@RequestParam(required = false) Long userId,
                                   @RequestParam(defaultValue = "5") int limit,
                                   @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
@@ -122,7 +121,7 @@ class ChatController {
         return success(message, recommendations.courts());
     }
 
-    @GetMapping("/cache-stats")
+    @GetMapping(ApiRoutes.CHAT_CACHE_STATS)
     Response<?> cacheStats(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                            String authorization) {
         long verifiedUserId = resolveUser(authorization);

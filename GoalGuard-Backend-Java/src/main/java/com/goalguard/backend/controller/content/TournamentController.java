@@ -1,5 +1,6 @@
 package com.goalguard.backend.controller.content;
 
+import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.dto.request.content.CreateTournamentRequest;
 import com.goalguard.backend.dto.request.content.TournamentApprovalRequest;
 import com.goalguard.backend.dto.request.content.UpdateTournamentRequest;
@@ -15,7 +16,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/tournaments")
 public class TournamentController {
     private final TournamentService tournaments;
 
@@ -23,40 +23,40 @@ public class TournamentController {
         this.tournaments = tournaments;
     }
 
-    @GetMapping
+    @GetMapping(ApiRoutes.TOURNAMENT_LIST)
     List<TournamentResponse> list() {
         return tournaments.all();
     }
 
-    @GetMapping("/search")
+    @GetMapping(ApiRoutes.TOURNAMENT_SEARCH)
     List<TournamentResponse> search(@RequestParam(defaultValue = "undefined") String keyword) {
         return tournaments.search(keyword);
     }
 
-    @GetMapping("/user/{id}")
+    @GetMapping(ApiRoutes.TOURNAMENT_USER_TOURNAMENTS)
     List<UserTournamentResponse> userTournaments(@PathVariable String id) {
         return tournaments.byUser(id);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping(ApiRoutes.TOURNAMENT_DETAIL)
     ResponseEntity<?> detail(@PathVariable String id) {
         return tournaments.byId(id)
             .<ResponseEntity<?>>map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.status(404).body(new ContentMessageResponse("Tournament not found")));
     }
 
-    @PostMapping
+    @PostMapping(ApiRoutes.TOURNAMENT_CREATE)
     TournamentChangedResponse create(@Valid @RequestBody CreateTournamentRequest body) {
         return tournaments.create(body);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping(ApiRoutes.TOURNAMENT_UPDATE)
     ResponseEntity<?> update(@PathVariable String id, @Valid @RequestBody UpdateTournamentRequest body) {
         return tournaments.update(id, body).<ResponseEntity<?>>map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.internalServerError().body(new ContentMessageResponse("Error updating tournament")));
     }
 
-    @PutMapping("/{id}/approve")
+    @PutMapping(ApiRoutes.TOURNAMENT_APPROVE)
     ResponseEntity<ContentMessageResponse> approve(@PathVariable String id, @Valid @RequestBody TournamentApprovalRequest body) {
         if (!tournaments.approve(id, body.approvalStatus())) {
             return ResponseEntity.status(404).body(new ContentMessageResponse("Tournament not found"));
@@ -64,7 +64,7 @@ public class TournamentController {
         return ResponseEntity.ok(new ContentMessageResponse("Tournament approval status updated successfully"));
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping(ApiRoutes.TOURNAMENT_DELETE)
     ContentMessageResponse delete(@PathVariable String id) {
         tournaments.delete(id);
         return new ContentMessageResponse("Tournament deleted successfully");

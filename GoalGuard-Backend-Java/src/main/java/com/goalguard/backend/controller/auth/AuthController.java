@@ -1,5 +1,6 @@
 package com.goalguard.backend.controller.auth;
 
+import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.dto.request.auth.ForgotPasswordRequest;
 import com.goalguard.backend.dto.request.auth.LoginRequest;
 import com.goalguard.backend.dto.request.auth.RegisterRequest;
@@ -10,11 +11,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService service;
 
@@ -22,27 +21,27 @@ public class AuthController {
         this.service = service;
     }
 
-    @PostMapping("/register")
+    @PostMapping(ApiRoutes.AUTH_REGISTER)
     ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         return AccountHttpResponse.toHttp(service.register(request));
     }
 
-    @PostMapping("/login")
+    @PostMapping(ApiRoutes.AUTH_LOGIN)
     ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         return AccountHttpResponse.toHttp(service.login(request));
     }
 
-    @PostMapping("/forgot-password")
+    @PostMapping(ApiRoutes.AUTH_FORGOT_PASSWORD)
     ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         return AccountHttpResponse.toHttp(service.forgotPassword(request));
     }
 
-    @PostMapping("/reset-password")
+    @PostMapping(ApiRoutes.AUTH_RESET_PASSWORD)
     ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         return AccountHttpResponse.toHttp(service.resetPassword(request));
     }
 
-    @PostMapping("/notifications")
+    @PostMapping(ApiRoutes.AUTH_NOTIFY)
     ResponseEntity<?> notify(@Valid @RequestBody SendNotificationRequest request) {
         return AccountHttpResponse.toHttp(service.notify(request));
     }

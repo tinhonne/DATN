@@ -2,6 +2,8 @@ package com.goalguard.backend.order;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
+import com.goalguard.backend.auth.LegacyToken;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,9 @@ class OrderMySqlIntegrationTest {
     private MockMvc mvc;
 
     @Autowired
+    private LegacyToken tokens;
+
+    @Autowired
     private JdbcTemplate jdbc;
 
     @Autowired
@@ -57,8 +62,8 @@ class OrderMySqlIntegrationTest {
         buyerName = "Buyer " + key;
         courtName = "Court " + key;
         productName = "Product " + key;
-        buyerId = createUser("buyer-" + key + "@example.test", buyerName);
-        ownerId = createUser("owner-" + key + "@example.test", "Owner " + key);
+        buyerId = createUser("buyer-" + key + "@example.test", buyerName, "isClient");
+        ownerId = createUser("owner-" + key + "@example.test", "Owner " + key, "isSeller");
 
         jdbc.update("INSERT INTO areas (name) VALUES (?)", key);
         jdbc.update("INSERT INTO field_types (type) VALUES (?)", key);
@@ -75,7 +80,7 @@ class OrderMySqlIntegrationTest {
 
     @Test
     void persistsAnOrderAndKeepsTheLegacyJsonForEachView() throws Exception {
-        String response = mvc.perform(post("/api/orders/place-order")
+        String response = mvc.perform(post("/api/orders/place-order").header("Authorization", token(buyerId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(placeRequest("251.00")))
                 .andExpect(status().isOk())
@@ -86,42 +91,42 @@ class OrderMySqlIntegrationTest {
 
         String createdAt = jdbc.queryForObject("SELECT created_at FROM orders WHERE id = ?",
                 (row, index) -> row.getTimestamp(1).toInstant().toString(), orderId);
-        mvc.perform(get("/api/orders/{id}", orderId))
+        mvc.perform(get("/api/orders/{id}", orderId).header("Authorization", token(buyerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total_price").value("251.00"))
                 .andExpect(jsonPath("$.created_at").value(createdAt))
                 .andExpect(jsonPath("$.status").value("pending"))
                 .andExpect(jsonPath("$.court_name").doesNotExist());
 
-        mvc.perform(get("/api/orders/order-history/{userId}", buyerId))
+        mvc.perform(get("/api/orders/order-history/{userId}", buyerId).header("Authorization", token(buyerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(orderId))
                 .andExpect(jsonPath("$[0].user_id").value(buyerId))
                 .andExpect(jsonPath("$[0].court_name").value(courtName))
                 .andExpect(jsonPath("$[0].product_name").value(productName))
                 .andExpect(jsonPath("$[0].created_at").value(createdAt));
-        mvc.perform(get("/api/orders/user/{userId}", ownerId))
+        mvc.perform(get("/api/orders/user/{userId}", ownerId).header("Authorization", token(ownerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(orderId))
                 .andExpect(jsonPath("$[0].user_name").value(buyerName))
                 .andExpect(jsonPath("$[0].product_name").value(productName))
                 .andExpect(jsonPath("$[0].total_price").value("251.00"));
 
-        mvc.perform(put("/api/orders/{id}/update-status", orderId)
+        mvc.perform(put("/api/orders/{id}/update-status", orderId).header("Authorization", token(ownerId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"approved"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
-        mvc.perform(get("/api/orders/{id}", orderId))
+        mvc.perform(get("/api/orders/{id}", orderId).header("Authorization", token(buyerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("approved"));
     }
 
     @Test
     void rejectsAnOutdatedPriceWithoutInsertingAnOrder() throws Exception {
-        mvc.perform(post("/api/orders/place-order")
+        mvc.perform(post("/api/orders/place-order").header("Authorization", token(buyerId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(placeRequest("1.00")))
                 .andExpect(status().isBadRequest())
@@ -130,8 +135,12 @@ class OrderMySqlIntegrationTest {
                 .isZero();
     }
 
-    private int createUser(String email, String username) {
-        jdbc.update("INSERT INTO users (email, username, password) VALUES (?, ?, 'fixture')", email, username);
+    private String token(int userId) {
+        return "Bearer " + tokens.issue(Map.of("id", userId));
+    }
+
+    private int createUser(String email, String username, String role) {
+        jdbc.update("INSERT INTO users (email, username, password, role, status) VALUES (?, ?, 'fixture', ?, 'actived')", email, username, role);
         return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Integer.class, email);
     }
 

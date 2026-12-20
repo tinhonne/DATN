@@ -1,5 +1,6 @@
 package com.goalguard.backend.controller.content;
 
+import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.dto.request.content.CreateEmailNotificationRequest;
 import com.goalguard.backend.dto.request.content.CreateRoleNotificationRequest;
 import com.goalguard.backend.dto.response.content.ContentMessageResponse;
@@ -14,7 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/notifications")
 public class NotificationController {
     private final NotificationService notifications;
 
@@ -22,23 +22,23 @@ public class NotificationController {
         this.notifications = notifications;
     }
 
-    @GetMapping
+    @GetMapping(ApiRoutes.NOTIFICATION_LIST)
     List<NotificationResponse> list() {
         return notifications.list();
     }
 
-    @GetMapping("/{role}")
+    @GetMapping(ApiRoutes.NOTIFICATION_BY_ROLE)
     List<NotificationResponse> byRole(@PathVariable String role) {
         return notifications.byRole(role);
     }
 
-    @PostMapping
+    @PostMapping(ApiRoutes.NOTIFICATION_CREATE)
     @ResponseStatus(HttpStatus.CREATED)
     NotificationCreatedResponse create(@Valid @RequestBody CreateRoleNotificationRequest body) {
         return notifications.create(body);
     }
 
-    @PostMapping("/createNotificationByEmail")
+    @PostMapping(ApiRoutes.NOTIFICATION_CREATE_BY_EMAIL)
     @ResponseStatus(HttpStatus.CREATED)
     NotificationCreatedResponse createByEmail(@Valid @RequestBody CreateEmailNotificationRequest body) {
         return notifications.createByEmail(body);

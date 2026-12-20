@@ -1,5 +1,6 @@
 package com.goalguard.backend.service.impl.auth;
 
+import com.goalguard.backend.auth.AccountPrincipal;
 import com.goalguard.backend.dto.request.auth.CreateEmployeeRequest;
 import com.goalguard.backend.dto.request.auth.UpdateEmployeeRequest;
 import com.goalguard.backend.dto.response.auth.AccountDataResponse;
@@ -21,7 +22,10 @@ class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public AccountResponse add(CreateEmployeeRequest request) {
+    public AccountResponse add(CreateEmployeeRequest request, AccountPrincipal actor) {
+        if (!actor.isAdmin() && (request.userId() == null || request.userId() != actor.userId())) {
+            return AccountResponse.message(403, "Forbidden");
+        }
         try {
             employees.saveAndFlush(new EmployeeEntity(request.username(), request.email(),
                 PasswordReset.PASSWORDS.encode(request.password()), request.role(), request.status(),

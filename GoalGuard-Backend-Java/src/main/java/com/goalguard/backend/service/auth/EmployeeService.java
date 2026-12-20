@@ -1,5 +1,6 @@
 package com.goalguard.backend.service.auth;
 
+import com.goalguard.backend.auth.AccountPrincipal;
 import com.goalguard.backend.dto.request.auth.CreateEmployeeRequest;
 import com.goalguard.backend.dto.request.auth.UpdateEmployeeRequest;
 import com.goalguard.backend.dto.response.auth.AccountDataResponse;
@@ -8,7 +9,7 @@ import com.goalguard.backend.dto.response.auth.EmployeeResponse;
 import java.util.List;
 
 public interface EmployeeService {
-    AccountResponse add(CreateEmployeeRequest request);
+    AccountResponse add(CreateEmployeeRequest request, AccountPrincipal actor);
 
     AccountResponse update(long id, UpdateEmployeeRequest request);
 
