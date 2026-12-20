@@ -1,7 +1,7 @@
 package com.goalguard.backend.service.impl.auth;
 
 import com.goalguard.backend.auth.AccountPrincipal;
-import com.goalguard.backend.auth.AccountRole;
+import com.goalguard.backend.auth.AppRole;
 import com.goalguard.backend.auth.LegacyToken;
 import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
 import com.goalguard.backend.dto.request.auth.CreateUserRequest;
@@ -59,7 +59,7 @@ class UserServiceImpl implements UserService {
 
     @Override
     public AccountResponse create(CreateUserRequest request) {
-        if (AccountRole.fromCode(request.role()).isEmpty()) {
+        if (AppRole.fromCode(request.role()).isEmpty()) {
             return AccountResponse.message(400, "Invalid account role");
         }
         String email = request.email();
@@ -90,7 +90,7 @@ class UserServiceImpl implements UserService {
 
     @Override
     public AccountResponse update(long id, UpdateUserRequest request) {
-        if (AccountRole.fromCode(request.role()).isEmpty()) {
+        if (AppRole.fromCode(request.role()).isEmpty()) {
             return AccountResponse.message(400, "Invalid account role");
         }
         String email = request.email();
@@ -116,7 +116,7 @@ class UserServiceImpl implements UserService {
         if ((request.status() != null || request.role() != null) && !actor.isAdmin()) {
             return AccountResponse.message(403, "Only an administrator can change role or status");
         }
-        if (request.role() != null && AccountRole.fromCode(request.role()).isEmpty()) {
+        if (request.role() != null && AppRole.fromCode(request.role()).isEmpty()) {
             return AccountResponse.message(400, "Invalid account role");
         }
         if (!request.hasChanges()) {

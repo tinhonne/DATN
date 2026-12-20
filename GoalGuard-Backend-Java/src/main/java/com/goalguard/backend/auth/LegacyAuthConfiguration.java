@@ -32,6 +32,10 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
             @Override
             public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
                 throws IOException {
+                if (!(handler instanceof org.springframework.web.method.HandlerMethod)
+                    || "OPTIONS".equals(request.getMethod())) {
+                    return true;
+                }
                 return authorize(request, response);
             }
         });
@@ -39,8 +43,15 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
 
     private boolean authorize(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        Permission permission = Permission.find(request.getMethod(), pattern == null ? null : pattern.toString());
-        if (permission == null) {
+        if (pattern == null || !pattern.toString().startsWith("/api/")) {
+            return true;
+        }
+        var resolved = AppPermission.resolve(request.getMethod(), pattern.toString());
+        if (resolved.isEmpty()) {
+            return reject(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden");
+        }
+        AppPermission permission = resolved.get();
+        if (permission == AppPermission.PUBLIC) {
             return true;
         }
 
@@ -56,9 +67,9 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
         }
 
         var actor = users.findEnabledAccountRole(claims.userId())
-            .flatMap(AccountRole::fromCode)
+            .flatMap(AppRole::fromCode)
             .map(role -> new AccountPrincipal(claims.userId(), role));
-        if (actor.isEmpty() || !permission.grants(actor.get().role()) || !canAccess(permission, actor.get(), request)) {
+        if (actor.isEmpty() || !actor.get().role().hasPermission(permission) || !canAccess(permission, actor.get(), request)) {
             return reject(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden");
         }
 
@@ -67,13 +78,16 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
         return true;
     }
 
-    private boolean canAccess(Permission permission, AccountPrincipal actor, HttpServletRequest request) {
-        return switch (permission.scope()) {
-            case ROUTE -> true;
-            case SELF -> hasSameId(request, "id", actor.userId());
-            case ADMIN_OR_SELF -> actor.isAdmin()
-                || hasSameId(request, "id", actor.userId()) || hasSameId(request, "userId", actor.userId());
-            case EMPLOYEE -> actor.isAdmin() || belongsToActor(request, actor.userId());
+    private boolean canAccess(AppPermission permission, AccountPrincipal actor, HttpServletRequest request) {
+        return switch (permission) {
+            case SELF_PASSWORD_UPDATE -> hasSameId(request, "id", actor.userId());
+            case PROFILE_VIEW, PROFILE_UPDATE, EMPLOYEE_LIST_BY_OWNER, STATISTICS_BY_USER,
+                 BOOKING_HISTORY, BOOKING_OWNER_VIEW, ORDER_HISTORY, ORDER_BY_OWNER, TOURNAMENT_BY_USER ->
+                actor.isAdmin() || hasSameId(request, "id", actor.userId())
+                    || hasSameId(request, "userId", actor.userId())
+                    || hasSameId(request, "user_id", actor.userId());
+            case EMPLOYEE_MANAGE -> actor.isAdmin() || belongsToActor(request, actor.userId());
+            default -> true;
         };
     }
 

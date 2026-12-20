@@ -1,6 +1,6 @@
 package com.goalguard.backend.service.impl.auth;
 
-import com.goalguard.backend.auth.AccountRole;
+import com.goalguard.backend.auth.AppRole;
 import com.goalguard.backend.service.auth.AuthService;
 import com.goalguard.backend.dto.request.auth.RegisterRequest;
 import com.goalguard.backend.dto.request.auth.LoginRequest;
@@ -44,9 +44,9 @@ class AuthServiceImpl implements AuthService {
     @Override
     public AccountResponse register(RegisterRequest request) {
         String role = request.role();
-        AccountRole accountRole = AccountRole.fromCode(role).orElse(null);
+        AppRole accountRole = AppRole.fromCode(role).orElse(null);
         if (request.email() == null || request.password() == null
-            || (accountRole != AccountRole.CLIENT && accountRole != AccountRole.SELLER)) {
+            || (accountRole != AppRole.CLIENT && accountRole != AppRole.SELLER)) {
             return AccountResponse.text(400, "Register fails");
         }
         if (users.existsByEmail(request.email())) {

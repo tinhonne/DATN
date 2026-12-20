@@ -1,9 +1,9 @@
 package com.goalguard.backend.auth;
 
-public record AccountPrincipal(long userId, AccountRole role) {
+public record AccountPrincipal(long userId, AppRole role) {
     public static final String ATTRIBUTE = "goalguard.auth.principal";
 
     public boolean isAdmin() {
-        return role == AccountRole.ADMIN;
+        return role == AppRole.ADMIN;
     }
 }

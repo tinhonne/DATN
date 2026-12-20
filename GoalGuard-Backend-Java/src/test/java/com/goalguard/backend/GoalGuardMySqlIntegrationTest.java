@@ -87,12 +87,13 @@ class GoalGuardMySqlIntegrationTest {
                     {"title":"Test notice","content":"Example","role":"isClient"}
                     """))
             .andExpect(status().isCreated());
-        mvc.perform(get("/api/notifications/isClient"))
+        mvc.perform(get("/api/notifications/isClient").header(HttpHeaders.AUTHORIZATION, removalToken(insertCourtRemovalUser("isClient"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].title").value("Test notice"));
     }
     @Test
     void rejectsInvalidRequestDataBeforeWritingToMySql() throws Exception {
+        String clientToken = removalToken(insertCourtRemovalUser("isClient"));
         mvc.perform(post("/api/auth/register").contentType("application/json")
                 .content("""
                     {"email":"not-an-email","password":"   ","role":"isClient"}
@@ -111,7 +112,7 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(jsonPath("$.message").value("Tiêu đề không được vượt quá 255 ký tự"))
             .andExpect(jsonPath("$.errors.title").value("Tiêu đề không được vượt quá 255 ký tự"));
 
-        mvc.perform(post("/api/booking/book").contentType("application/json")
+        mvc.perform(post("/api/booking/book").header(HttpHeaders.AUTHORIZATION, clientToken).contentType("application/json")
                 .content("""
                     {"user_id":1,"court_id":1,"booking_date":"2030-03-12","start_time":"16:30",
                      "end_time":"15:30","payment_method":"cash"}
@@ -119,14 +120,14 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.message").value("Giờ kết thúc phải sau giờ bắt đầu"));
 
-        mvc.perform(post("/api/orders/place-order").contentType("application/json")
+        mvc.perform(post("/api/orders/place-order").header(HttpHeaders.AUTHORIZATION, clientToken).contentType("application/json")
                 .content("""
                     {"userId":1,"courtId":1,"productId":1,"quantity":0,"totalPrice":0}
                     """))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors.quantity").isString());
 
-        mvc.perform(post("/api/reviews").contentType("application/json")
+        mvc.perform(post("/api/reviews").header(HttpHeaders.AUTHORIZATION, clientToken).contentType("application/json")
                 .content("""
                     {"id_customer":1,"id_courts":1,"rating":2.5}
                     """))
@@ -200,8 +201,22 @@ class GoalGuardMySqlIntegrationTest {
     }
 
     @Test
+    void checksBookingPermissionsBeforeProcessingRequests() throws Exception {
+        long client = insertCourtRemovalUser("isClient");
+        long seller = insertCourtRemovalUser("isSeller");
+        mvc.perform(post("/api/booking/book")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/booking/history/{user_id}", seller)
+                .header(HttpHeaders.AUTHORIZATION, removalToken(client)))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/api/user/search").header(HttpHeaders.AUTHORIZATION, removalToken(seller)))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/courts/search")).andExpect(status().isOk());
+    }
+
+    @Test
     void usesDifferentRequestsForCreatingAndUpdatingCourts() throws Exception {
-        mvc.perform(post("/api/courts/add").contentType("application/json")
+        String sellerToken = removalToken(insertCourtRemovalUser("isSeller"));
+        mvc.perform(post("/api/courts/add").header(HttpHeaders.AUTHORIZATION, sellerToken).contentType("application/json")
                 .content("""
                     {"price":100000}
                     """))
@@ -216,7 +231,7 @@ class GoalGuardMySqlIntegrationTest {
         int areaId = jdbc.queryForObject("SELECT id FROM areas WHERE name = ?", Integer.class, key);
         int fieldTypeId = jdbc.queryForObject("SELECT id FROM field_types WHERE type = ?", Integer.class, key);
 
-        mvc.perform(post("/api/courts/add").contentType("application/json")
+        mvc.perform(post("/api/courts/add").header(HttpHeaders.AUTHORIZATION, sellerToken).contentType("application/json")
                 .content("""
                     {"name":"%s","id_areas":%d,"id_field_types":%d,"price":100000,"image":"court.png"}
                     """.formatted(key, areaId, fieldTypeId)))
@@ -224,7 +239,7 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(jsonPath("$.id").isNumber());
 
         int courtId = jdbc.queryForObject("SELECT id FROM courts WHERE name = ?", Integer.class, key);
-        mvc.perform(put("/api/courts/update/{id}", courtId).contentType("application/json")
+        mvc.perform(put("/api/courts/update/{id}", courtId).header(HttpHeaders.AUTHORIZATION, sellerToken).contentType("application/json")
                 .content("""
                     {"price":150000,"image":null}
                     """))
@@ -234,7 +249,7 @@ class GoalGuardMySqlIntegrationTest {
         assertThat(updated).containsEntry("name", key).containsEntry("image", null);
         assertThat((BigDecimal) updated.get("price")).isEqualByComparingTo("150000");
 
-        mvc.perform(put("/api/courts/update/{id}", courtId).contentType("application/json")
+        mvc.perform(put("/api/courts/update/{id}", courtId).header(HttpHeaders.AUTHORIZATION, sellerToken).contentType("application/json")
                 .content("""
                     {"name":"   "}
                     """))
@@ -342,7 +357,7 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].bookingId").value(pending));
-        mvc.perform(post("/api/booking/book").contentType("application/json")
+        mvc.perform(post("/api/booking/book").header(HttpHeaders.AUTHORIZATION, removalToken(buyer)).contentType("application/json")
                 .content("""
                     {"user_id":%d,"court_id":%d,"booking_date":"%s","start_time":"09:00",
                      "end_time":"10:00","payment_method":"cash"}
@@ -389,7 +404,7 @@ class GoalGuardMySqlIntegrationTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void simultaneousBookingsOnlyReserveTheSlotOnce() throws Exception {
         String suffix = UUID.randomUUID().toString();
-        jdbc.update("INSERT INTO users (email, password) VALUES (?, 'fixture')", suffix + "@example.test");
+        jdbc.update("INSERT INTO users (email, password, role, status) VALUES (?, 'fixture', 'isClient', 'actived')", suffix + "@example.test");
         jdbc.update("INSERT INTO areas (name) VALUES (?)", suffix);
         jdbc.update("INSERT INTO field_types (type) VALUES (?)", suffix);
         int user = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Integer.class, suffix + "@example.test");
@@ -408,7 +423,7 @@ class GoalGuardMySqlIntegrationTest {
                 if (!start.await(10, TimeUnit.SECONDS)) {
                     throw new IllegalStateException("Timed out waiting for both requests");
                 }
-                return mvc.perform(post("/api/booking/book").contentType("application/json")
+                return mvc.perform(post("/api/booking/book").header(HttpHeaders.AUTHORIZATION, removalToken(user)).contentType("application/json")
                         .content("""
                             {"user_id":%d,"court_id":%d,"booking_date":"2030-03-12","start_time":"15:30",
                              "end_time":"16:30","payment_method":"cash","total_amount":1}
