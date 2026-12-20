@@ -350,7 +350,8 @@ class GoalGuardMySqlIntegrationTest {
 
     private long insertCourtRemovalUser(String role) {
         String email = UUID.randomUUID() + "@example.test";
-        jdbc.update("INSERT INTO users (email, password, role) VALUES (?, 'fixture', ?)", email, role);
+        jdbc.update("INSERT INTO users (email, password, role, status) VALUES (?, 'fixture', ?, 'actived')",
+            email, role);
         return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
     }
 
