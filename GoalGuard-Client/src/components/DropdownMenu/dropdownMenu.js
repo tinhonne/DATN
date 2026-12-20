@@ -1,4 +1,4 @@
-import { LogoutOutlined, ShoppingCartOutlined, UserOutlined } from '@ant-design/icons';
+import { LogoutOutlined, SettingOutlined, ShoppingCartOutlined, UserOutlined } from '@ant-design/icons';
 import { Dropdown, Menu, Row } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { useHistory } from "react-router-dom";
@@ -49,6 +49,15 @@ function DropdownAvatar() {
           Trang cá nhân
         </a>
       </Menu.Item>
+      {userData?.id != null && (
+        <Menu.Item
+          key="change-password"
+          icon={<SettingOutlined />}
+          onClick={() => handleRouter(`/change-password/${userData.id}`)}
+        >
+          Thay đổi mật khẩu
+        </Menu.Item>
+      )}
       <Menu.Item icon={<ShoppingCartOutlined />}  >
         <a target="_blank" rel="noopener noreferrer" onClick={() => handleRouter("/cart-history")}>
           Danh sách đặt sân
