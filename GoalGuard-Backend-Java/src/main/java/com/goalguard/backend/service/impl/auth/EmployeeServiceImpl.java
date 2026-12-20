@@ -1,5 +1,8 @@
 package com.goalguard.backend.service.impl.auth;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.CommonError;
+import com.goalguard.backend.exception.error.UserError;
 import com.goalguard.backend.auth.AccountPrincipal;
 import com.goalguard.backend.dto.request.auth.CreateEmployeeRequest;
 import com.goalguard.backend.dto.request.auth.UpdateEmployeeRequest;
@@ -24,7 +27,7 @@ class EmployeeServiceImpl implements EmployeeService {
     @Override
     public AccountResponse add(CreateEmployeeRequest request, AccountPrincipal actor) {
         if (!actor.isAdmin() && (request.userId() == null || request.userId() != actor.userId())) {
-            return AccountResponse.message(403, "Forbidden");
+            throw new AppException(CommonError.FORBIDDEN);
         }
         try {
             employees.saveAndFlush(new EmployeeEntity(request.username(), request.email(),
@@ -32,7 +35,7 @@ class EmployeeServiceImpl implements EmployeeService {
                 request.employeeCode(), request.userId()));
             return AccountResponse.message(201, "Employee added successfully");
         } catch (DataIntegrityViolationException exception) {
-            return duplicateEmailOrRethrow(exception);
+            throw AccountConstraint.translate(exception);
         }
     }
 
@@ -41,15 +44,21 @@ class EmployeeServiceImpl implements EmployeeService {
         try {
             int updated = employees.replace(id, request.username(), request.email(), request.role(),
                 request.status(), request.employeeCode());
-            return updated == 0 ? notFound() : AccountResponse.message(200, "Employee updated successfully");
+            if (updated == 0) {
+                throw new AppException(UserError.EMPLOYEE_NOT_FOUND);
+            }
+            return AccountResponse.message(200, "Employee updated successfully");
         } catch (DataIntegrityViolationException exception) {
-            return duplicateEmailOrRethrow(exception);
+            throw AccountConstraint.translate(exception);
         }
     }
 
     @Override
     public AccountResponse delete(long id) {
-        return employees.deleteEmployee(id) == 0 ? notFound() : AccountResponse.message(200, "Employee deleted successfully");
+        if (employees.deleteEmployee(id) == 0) {
+            throw new AppException(UserError.EMPLOYEE_NOT_FOUND);
+        }
+        return AccountResponse.message(200, "Employee deleted successfully");
     }
 
     @Override
@@ -61,7 +70,7 @@ class EmployeeServiceImpl implements EmployeeService {
     public AccountResponse byId(long id) {
         return employees.findById(id).map(AccountMapper::toEmployeeResponse)
             .map(view -> AccountResponse.withBody(200, new AccountDataResponse<>(view)))
-            .orElseGet(EmployeeServiceImpl::notFound);
+            .orElseThrow(() -> new AppException(UserError.EMPLOYEE_NOT_FOUND));
     }
 
     @Override
@@ -71,16 +80,5 @@ class EmployeeServiceImpl implements EmployeeService {
 
     private static AccountDataResponse<List<EmployeeResponse>> views(List<EmployeeEntity> entities) {
         return new AccountDataResponse<>(entities.stream().map(AccountMapper::toEmployeeResponse).toList());
-    }
-
-    private static AccountResponse notFound() {
-        return AccountResponse.message(404, "Employee not found");
-    }
-
-    private static AccountResponse duplicateEmailOrRethrow(DataIntegrityViolationException exception) {
-        if (AccountConstraint.isDuplicateKey(exception)) {
-            return AccountResponse.message(400, "Email already exists");
-        }
-        throw exception;
     }
 }

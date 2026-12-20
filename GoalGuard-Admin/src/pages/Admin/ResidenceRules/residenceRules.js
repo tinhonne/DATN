@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -47,27 +48,15 @@ const ResidenceRules = () => {
                 "title": values.title,
                 "content": values.content,
             }
-            return residenceRulesApi.createResidenceRule(categoryList).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo quy định hệ thống thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo quy định hệ thống thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-
+            await residenceRulesApi.createResidenceRule(categoryList);
+            notification.success({ message: 'Thông báo', description: 'Tạo quy định hệ thống thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -78,27 +67,15 @@ const ResidenceRules = () => {
                 "title": values.title,
                 "content": values.content,
             }
-            return residenceRulesApi.updateResidenceRule(categoryList, id).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa quy định hệ thống thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa quy định hệ thống thành công',
-                    });
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-
+            await residenceRulesApi.updateResidenceRule(categoryList, id);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa quy định hệ thống thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -126,31 +103,13 @@ const ResidenceRules = () => {
     const handleDeleteCategory = async (id) => {
         setLoading(true);
         try {
-            await residenceRulesApi.deleteResidenceRule(id).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa quy định hệ thống thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa quy định hệ thống thành công',
-
-                    });
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            await residenceRulesApi.deleteResidenceRule(id);
+            notification.success({ message: 'Thông báo', description: 'Xóa quy định hệ thống thành công' });
+            handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            handleApiError(error);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -309,7 +268,6 @@ const ResidenceRules = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -369,7 +327,6 @@ const ResidenceRules = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {

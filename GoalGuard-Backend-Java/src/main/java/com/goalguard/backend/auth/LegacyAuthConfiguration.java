@@ -1,5 +1,8 @@
 package com.goalguard.backend.auth;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.AuthenticationError;
+import com.goalguard.backend.exception.error.CommonError;
 import com.goalguard.backend.repository.auth.EmployeeRepository;
 import com.goalguard.backend.repository.auth.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,7 +14,6 @@ import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.io.IOException;
 import java.util.Map;
 
 @Configuration
@@ -30,25 +32,24 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new HandlerInterceptor() {
             @Override
-            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
-                throws IOException {
+            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
                 if (!(handler instanceof org.springframework.web.method.HandlerMethod)
                     || "OPTIONS".equals(request.getMethod())) {
                     return true;
                 }
-                return authorize(request, response);
+                return authorize(request);
             }
         });
     }
 
-    private boolean authorize(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    private boolean authorize(HttpServletRequest request) {
         Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
         if (pattern == null || !pattern.toString().startsWith("/api/")) {
             return true;
         }
         var resolved = AppPermission.resolve(request.getMethod(), pattern.toString());
         if (resolved.isEmpty()) {
-            return reject(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden");
+            throw new AppException(CommonError.FORBIDDEN);
         }
         AppPermission permission = resolved.get();
         if (permission == AppPermission.PUBLIC) {
@@ -57,20 +58,20 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
 
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header == null || header.isBlank()) {
-            return reject(response, HttpServletResponse.SC_UNAUTHORIZED, "Access Denied");
+            throw new AppException(AuthenticationError.UNAUTHENTICATED);
         }
         LegacyToken.Claims claims;
         try {
             claims = tokens.parse(header);
         } catch (IllegalArgumentException exception) {
-            return reject(response, HttpServletResponse.SC_UNAUTHORIZED, "Invalid Token");
+            throw new AppException(AuthenticationError.UNAUTHENTICATED);
         }
 
         var actor = users.findEnabledAccountRole(claims.userId())
             .flatMap(AppRole::fromCode)
             .map(role -> new AccountPrincipal(claims.userId(), role));
         if (actor.isEmpty() || !actor.get().role().hasPermission(permission) || !canAccess(permission, actor.get(), request)) {
-            return reject(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden");
+            throw new AppException(CommonError.FORBIDDEN);
         }
 
         request.setAttribute(LegacyToken.ATTRIBUTE, claims);
@@ -114,10 +115,4 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
         }
     }
 
-    private boolean reject(HttpServletResponse response, int status, String message) throws IOException {
-        response.setStatus(status);
-        response.setContentType("text/plain;charset=UTF-8");
-        response.getWriter().write(message);
-        return false;
-    }
 }

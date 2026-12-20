@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import { useState, useEffect, useRef } from "react";
 import axiosClient from "../../apis/axiosClient";
 import "./chatbot.css";
@@ -134,8 +135,7 @@ export default function Chatbot() {
         }
       }
     } catch (error) {
-      console.error("Lỗi gửi tin nhắn:", error);
-      setMessages((prev) => [...prev, { from: "bot", text: "Lỗi kết nối máy chủ. Vui lòng thử lại." }]);
+      handleApiError(error);
     } finally {
       setLoading(false);
     }
@@ -158,7 +158,7 @@ export default function Chatbot() {
           }
         }
       } catch (err) {
-        console.error("Lỗi xóa lịch sử:", err);
+        handleApiError(err);
       }
     }
   };

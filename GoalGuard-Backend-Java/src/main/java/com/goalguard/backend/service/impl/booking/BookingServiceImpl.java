@@ -1,5 +1,8 @@
 package com.goalguard.backend.service.impl.booking;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.CommonError;
+import com.goalguard.backend.exception.error.BookingError;
 import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
 import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
 import com.goalguard.backend.dto.response.booking.CourtCancellationNotice;
@@ -51,12 +54,12 @@ public class BookingServiceImpl implements BookingService {
             start = LocalTime.parse(body.startTime());
             end = LocalTime.parse(body.endTime());
         } catch (DateTimeParseException exception) {
-            return message(400, "Ngày hoặc giờ đặt sân không đúng định dạng");
+            throw new AppException(BookingError.INVALID_BOOKING_TIME);
         }
         if (!end.isAfter(start)) {
-            return message(400, "Giờ kết thúc phải sau giờ bắt đầu");
+            throw new AppException(BookingError.INVALID_TIME_RANGE);
         }
-        return run("Error booking court", () -> transaction.execute(status -> reserve(body, date, start, end)));
+        return transaction.execute(status -> reserve(body, date, start, end));
     }
 
     private ResponseEntity<Object> reserve(CreateBookingRequest body, LocalDate date, LocalTime start, LocalTime end) {
@@ -64,10 +67,10 @@ public class BookingServiceImpl implements BookingService {
         // Lock the court before checking its schedule, even when the date has no bookings.
         BigDecimal rate = entities.lockCourtPrice(courtId);
         if (rate == null) {
-            return message(409, "Sân hiện không thể đặt lịch");
+            throw new AppException(BookingError.COURT_UNAVAILABLE);
         }
         if (db.bookingOverlaps(courtId, date, start, end)) {
-            return message(200, "Booking time conflicts with existing booking");
+            throw new AppException(BookingError.BOOKING_TIME_CONFLICT);
         }
         BigDecimal total = price(rate, start, end);
         int id = entities.createBooking(body.userId(), courtId, date, start, end, body.paymentMethod(), total);
@@ -81,57 +84,50 @@ public class BookingServiceImpl implements BookingService {
     @Override
     public ResponseEntity<Object> report(String start, String end, String ownerId) {
         if (!isDate(start) || !isDate(end)) {
-            return message(400, "Invalid date format. Please use YYYY-MM-DD.");
+            throw new AppException(CommonError.INVALID_INPUT);
         }
-        return run("Error generating detailed revenue report",
-            () -> ResponseEntity.ok(db.bookingRevenue(start, end, ownerId)));
+        return ResponseEntity.ok(db.bookingRevenue(start, end, ownerId));
     }
 
     @Override
     public ResponseEntity<Object> history(String userId) {
-        return run("Error getting booking history", () -> ResponseEntity.ok(db.bookingHistory(userId)));
+        return ResponseEntity.ok(db.bookingHistory(userId));
     }
 
     @Override
     public ResponseEntity<Object> byCourt(String courtId) {
-        return run("Error getting booking by court id",
-            () -> ResponseEntity.ok(db.bookingsByCourt(courtId)));
+        return ResponseEntity.ok(db.bookingsByCourt(courtId));
     }
 
     @Override
     public ResponseEntity<Object> updateStatus(String id, UpdateBookingStatusRequest body) {
-        String error = "Error updating booking status";
-        return run(error, () -> {
-            String status = body.status();
-            if ("rejected".equals(status)) {
-                return db.deleteBooking(id) == 0
-                    ? message(409, "Lịch đã bị hủy do sân ngừng hoạt động hoặc không còn tồn tại")
-                    : message(200, "Booking rejected and deleted successfully");
+        String status = body.status();
+        if ("rejected".equals(status)) {
+            if (db.deleteBooking(id) == 0) {
+                throw new AppException(BookingError.BOOKING_CANCELLED);
             }
-            return db.updateBookingStatus(id, status) == 0
-                ? message(409, "Lịch đã bị hủy do sân ngừng hoạt động hoặc không còn tồn tại")
-                : message(200, "Booking status updated successfully");
-        });
+            return message(200, "Booking rejected and deleted successfully");
+        }
+        if (db.updateBookingStatus(id, status) == 0) {
+            throw new AppException(BookingError.BOOKING_CANCELLED);
+        }
+        return message(200, "Booking status updated successfully");
     }
 
     @Override
     public ResponseEntity<Object> byUser(String userId) {
-        return run("Error getting booking by user id",
-            () -> ResponseEntity.ok(db.bookingsByUser(userId)));
+        return ResponseEntity.ok(db.bookingsByUser(userId));
     }
 
     @Override
     public ResponseEntity<Object> byCourtOwner(String userId) {
-        return run("Error getting booking by user id",
-            () -> ResponseEntity.ok(db.bookingsByCourtOwner(userId)));
+        return ResponseEntity.ok(db.bookingsByCourtOwner(userId));
     }
 
     @Override
     public ResponseEntity<Object> byId(String id) {
-        return run("Error getting booking by ID", () -> {
-            List<Map<String, Object>> rows = db.bookingById(id);
-            return rows.isEmpty() ? ResponseEntity.ok().build() : ResponseEntity.ok(rows.get(0));
-        });
+        List<Map<String, Object>> rows = db.bookingById(id);
+        return rows.isEmpty() ? ResponseEntity.ok().build() : ResponseEntity.ok(rows.get(0));
     }
 
     private static boolean isDate(String date) {

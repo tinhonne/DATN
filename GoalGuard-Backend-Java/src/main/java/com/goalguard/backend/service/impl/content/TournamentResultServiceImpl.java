@@ -1,5 +1,7 @@
 package com.goalguard.backend.service.impl.content;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.ContentError;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -64,17 +66,17 @@ public class TournamentResultServiceImpl implements TournamentResultService {
         if (REQUEST_FIELDS.stream().noneMatch(body.fields()::has)) {
             return Optional.empty();
         }
-        results.findByLegacyId(id).ifPresent(result -> {
-            if (body.fields().has("tournament_id")) {
-                result.setTournamentId(integer(body.value("tournament_id")));
-            }
-            if (body.fields().has("result_info")) {
-                result.setResultInfo(text(body.value("result_info")));
-            }
-            if (body.fields().has("image")) {
-                result.setImage(text(body.value("image")));
-            }
-        });
+        var result = results.findByLegacyId(id)
+            .orElseThrow(() -> new AppException(ContentError.RESULT_NOT_FOUND));
+        if (body.fields().has("tournament_id")) {
+            result.setTournamentId(integer(body.value("tournament_id")));
+        }
+        if (body.fields().has("result_info")) {
+            result.setResultInfo(text(body.value("result_info")));
+        }
+        if (body.fields().has("image")) {
+            result.setImage(text(body.value("image")));
+        }
         return Optional.of(changed(body.fields(), JsonNodeFactory.instance.textNode(id)));
     }
 

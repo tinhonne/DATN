@@ -1,20 +1,16 @@
 package com.goalguard.backend.service.impl.booking;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.ErrorDefinition;
 import com.goalguard.backend.dto.response.booking.Message;
 import com.goalguard.backend.dto.response.booking.MutationResult;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 
-
 final class BookingResponses {
-    private static final Logger LOGGER = LoggerFactory.getLogger(BookingResponses.class);
 
     private BookingResponses() {
     }
@@ -39,21 +35,15 @@ final class BookingResponses {
         }
     }
 
-    static ResponseEntity<Object> run(String error, Supplier<ResponseEntity<Object>> action) {
-        try {
-            return action.get();
-        } catch (DataAccessException failure) {
-            LOGGER.warn("{} ({})", error, failure.getClass().getSimpleName());
-            return message(500, error);
-        }
-    }
-
     static ResponseEntity<Object> message(int status, String message) {
         return ResponseEntity.status(status).body(new Message(message));
     }
 
-    static ResponseEntity<Object> first(List<Map<String, Object>> rows, String notFound) {
-        return rows.isEmpty() ? message(404, notFound) : ResponseEntity.ok(rows.get(0));
+    static ResponseEntity<Object> first(List<Map<String, Object>> rows, ErrorDefinition notFound) {
+        if (rows.isEmpty()) {
+            throw new AppException(notFound);
+        }
+        return ResponseEntity.ok(rows.get(0));
     }
 
     static boolean sameValue(Object first, Object second) {

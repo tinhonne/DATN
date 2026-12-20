@@ -1,5 +1,7 @@
 package com.goalguard.backend.payment;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.PaymentError;
 import com.goalguard.backend.config.ApiRoutes;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -62,10 +64,10 @@ class PayPalController {
                     "approvalUrl", approvalUrl,
                     "accessToken", orderId));
         } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+            throw new AppException(PaymentError.INVALID_PAYMENT);
         } catch (RuntimeException ex) {
             LOG.error("PayPal create order failed ({})", ex.getClass().getSimpleName());
-            return internalError();
+            throw new AppException(PaymentError.PAYMENT_UNAVAILABLE);
         }
     }
 
@@ -75,7 +77,7 @@ class PayPalController {
             @RequestParam(required = false) String token) {
         String orderId = paymentId == null || paymentId.isBlank() ? token : paymentId;
         if (orderId == null || !orderId.matches("[A-Za-z0-9]{1,32}")) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Missing or invalid paymentId"));
+            throw new AppException(PaymentError.INVALID_PAYMENT);
         }
 
         try {
@@ -84,7 +86,7 @@ class PayPalController {
             return ResponseEntity.ok(Map.of("message", captured(order) ? "Payment successful" : "Payment failed"));
         } catch (RuntimeException ex) {
             LOG.error("PayPal capture failed ({})", ex.getClass().getSimpleName());
-            return internalError();
+            throw new AppException(PaymentError.PAYMENT_UNAVAILABLE);
         }
     }
 
@@ -210,9 +212,6 @@ class PayPalController {
         return json.path(field).asText();
     }
 
-    private static ResponseEntity<Map<String, String>> internalError() {
-        return ResponseEntity.internalServerError().body(Map.of("message", "Internal server error"));
-    }
 
     record CreatePayment(BigDecimal price, String description, @JsonProperty("return_url") String returnUrl,
                          @JsonProperty("cancel_url") String cancelUrl) {}

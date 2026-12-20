@@ -1,5 +1,7 @@
 package com.goalguard.backend.controller.content;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.ContentError;
 import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.dto.request.content.CreateNewsRequest;
 import com.goalguard.backend.dto.request.content.UpdateNewsRequest;
@@ -8,7 +10,6 @@ import com.goalguard.backend.dto.response.content.NewsResponse;
 import com.goalguard.backend.service.content.NewsService;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,7 +34,7 @@ public class NewsController {
     @GetMapping(ApiRoutes.NEWS_DETAIL)
     ResponseEntity<?> detail(@PathVariable String id) {
         return news.detail(id).<ResponseEntity<?>>map(ResponseEntity::ok)
-            .orElseGet(() -> ResponseEntity.status(404).body("News not found"));
+            .orElseThrow(() -> new AppException(ContentError.NEWS_NOT_FOUND));
     }
 
     @PostMapping(ApiRoutes.NEWS_CREATE)
@@ -52,10 +53,5 @@ public class NewsController {
     ContentMessageResponse delete(@PathVariable String id) {
         news.delete(id);
         return new ContentMessageResponse("News deleted successfully");
-    }
-
-    @ExceptionHandler(DataAccessException.class)
-    ResponseEntity<String> databaseError() {
-        return ResponseEntity.internalServerError().body("Internal Server Error");
     }
 }

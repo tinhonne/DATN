@@ -15,8 +15,7 @@ import {
     Card,
     Col,
     Row,
-    Spin,
-    Tag
+    Spin
 } from 'antd';
 import React, { useEffect, useState } from 'react';
 import dashBoardApi from "../../apis/dashBoardApi";
@@ -30,7 +29,7 @@ import courtsManagementApi from '../../apis/courtsManagementApi';
 import userApi from '../../apis/userApi';
 import statisticsApi from '../../apis/statisticsApi';
 import bookingApi from '../../apis/bookingApi';
-import ReviewManagementApi from '../../apis/reviewManagementApi';
+import { handleApiError } from '../../apis/apiError';
 
 
 const DashBoard = () => {
@@ -42,89 +41,80 @@ const DashBoard = () => {
     const [tournament, setTournament] = useState(null);
     const [product, setProduct] = useState(null);
     const [courts, setCourts] = useState(null);
-    const [userData, setUserData] = useState([]);
+    const [userData, setUserData] = useState(null);
     const [statisticListSeller, setStatisticListSeller] = useState([]);
     const [bookingData, setBookingData] = useState([]);
     const [startDate, setStartDate] = useState('2025-01-01'); // Default start date
     const [endDate, setEndDate] = useState('2025-12-31');
 
     useEffect(() => {
-        (async () => {
+        let active = true;
+        const loadDashboard = async () => {
             try {
+                const { user } = await userApi.getProfile();
+                if (!active) return;
+                setUserData(user);
 
-                const response = await userApi.getProfile();
-                console.log(response);
-                setUserData(response.user);
-
-
-                if(response.user.role == "isAdmin"){
-
-                    const res = await bookingApi.getDetailedRevenueReport(startDate, endDate);
-                    setBookingData(res);
-                }else{
-                    const res = await bookingApi.getDetailedRevenueReport(startDate, endDate, response.user.id);
-                    setBookingData(res);
+                if (user.role === 'isSeller') {
+                    const stats = await statisticsApi.getAllStatistics(user.id);
+                    if (active) setStatisticListSeller(stats);
+                    return;
                 }
+                if (user.role !== 'isAdmin') return;
 
-                await fieldtypesApi.getAllFieldTypes().then((res) => {
-                    console.log(res);
-                    setTotalList(res)
-                    setLoading(false);
-                });
-
-                await statisticsApi.getAllStatistics(response.user.id).then((res) => {
-                    console.log(res);
-                    setStatisticListSeller(res)
-                    setLoading(false);
-                });
-
-
-                await productTypeAPI.getAllProductTypes().then((res) => {
-                    console.log(res);
-                    setType(res)
-                    setLoading(false);
-                });
-
-
-                await productAPI.getAllProducts().then((res) => {
-                    console.log(res);
-                    setProduct(res)
-                    setLoading(false);
-                });
-
-                await courtsManagementApi.getAllCourts().then((res) => {
-                    console.log(res);
-                    setCourts(res)
-                    setLoading(false);
-                });
-
-                await areaManagementApi.getAllAreas().then((res) => {
-                    console.log(res);
-                    setArea(res)
-                    setLoading(false);
-                });
-
-                await tournamentApi.getAllTournaments().then((res) => {
-                    console.log(res);
-                    setTournament(res)
-                    setLoading(false);
-                });
-
-                await dashBoardApi.getAssetStatistics().then((res) => {
-                    console.log(res);
-                    setStatisticList(res);
-                    setLoading(false);
-                });
-
-
+                const load = async (request, update) => {
+                    try {
+                        const result = await request;
+                        if (active) update(result);
+                    } catch (error) {
+                        handleApiError(error);
+                    }
+                };
+                await Promise.all([
+                    load(dashBoardApi.getAssetStatistics(), setStatisticList),
+                    load(fieldtypesApi.getAllFieldTypes(), setTotalList),
+                    load(productTypeAPI.getAllProductTypes(), setType),
+                    load(productAPI.getAllProducts(), setProduct),
+                    load(courtsManagementApi.getAllCourts(), setCourts),
+                    load(areaManagementApi.getAllAreas(), setArea),
+                    load(tournamentApi.getAllTournaments(), setTournament),
+                ]);
             } catch (error) {
-                console.log('Failed to fetch event list:' + error);
+                handleApiError(error);
+            } finally {
+                if (active) setLoading(false);
             }
-        })();
-    }, [startDate, endDate]);
+        };
+        loadDashboard();
+        return () => { active = false; };
+    }, []);
+
+    useEffect(() => {
+        if (!userData || !startDate || !endDate || startDate > endDate) {
+            setBookingData([]);
+            return;
+        }
+        if (userData.role !== 'isAdmin' && userData.role !== 'isSeller') return;
+        const ownerId = userData.role === 'isSeller' ? userData.id : undefined;
+        let active = true;
+        bookingApi.getDetailedRevenueReport(startDate, endDate, ownerId)
+            .then(data => {
+                if (active) setBookingData(data);
+            })
+            .catch(error => {
+                if (active) {
+                    setBookingData([]);
+                    handleApiError(error);
+                }
+            });
+        return () => { active = false; };
+    }, [userData, startDate, endDate]);
+
+    if (!userData) return <Spin spinning={loading} />;
+
     return (
         <div>
-            <Spin spinning={false}>
+            <Spin spinning={loading}>
                 <div className='container'>
                     <div style={{ marginTop: 20 }}>
                         <Breadcrumb>

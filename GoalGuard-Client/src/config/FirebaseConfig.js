@@ -1,3 +1,4 @@
+import { UPLOAD_TIMEOUT_MS } from '../utils/imageUpload';
 // Import the functions you need from the SDKs you need
 // JavaScript
 // src.firebase.js
@@ -25,24 +26,30 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-const useLocalStorageEmulator =
+const emulatorSetting = process.env.REACT_APP_FIREBASE_STORAGE_EMULATOR
+  ?? process.env.REACT_APP_USE_FIREBASE_EMULATOR;
+export const useLocalStorageEmulator =
   process.env.NODE_ENV === "development" &&
-  process.env.REACT_APP_USE_FIREBASE_EMULATOR !== "false";
+  emulatorSetting !== "false";
 
 function createStorage() {
   if (!useLocalStorageEmulator) {
     return getStorage(app);
   }
 
-  const projectId = process.env.REACT_APP_FIREBASE_PROJECT_ID || "goalguard";
-  const bucket = process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || "goalguard.appspot.com";
+  const projectId = process.env.REACT_APP_FIREBASE_PROJECT_ID || "demo-goalguard";
+  const bucket = process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || `${projectId}.appspot.com`;
   const localApp = initializeApp({ projectId, storageBucket: bucket }, "goalguard-storage-local");
   const emulatorStorage = getStorage(localApp);
-  connectStorageEmulator(emulatorStorage, "127.0.0.1", 9199);
+  connectStorageEmulator(emulatorStorage, "127.0.0.1", 9199, {
+    mockUserToken: { sub: "goalguard-local-upload" },
+  });
   return emulatorStorage;
 }
 
 export const storage = createStorage();
+storage.maxUploadRetryTime = UPLOAD_TIMEOUT_MS;
+storage.maxOperationRetryTime = UPLOAD_TIMEOUT_MS;
 export const database = getDatabase(app);
 
 export default app;

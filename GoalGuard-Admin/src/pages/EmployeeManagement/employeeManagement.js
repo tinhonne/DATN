@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import { CheckCircleOutlined, CopyOutlined, HomeOutlined, PlusOutlined, StopOutlined, UserOutlined } from '@ant-design/icons';
 import { PageHeader } from '@ant-design/pro-layout';
 import { BackTop, Breadcrumb, Button, Modal, Form, Card, Col, Input, Popconfirm, Row, Space, Spin, Table, Tag, notification, message, Select } from 'antd';
@@ -172,27 +173,9 @@ const EmployeeManagement = () => {
             "role": "isEmployee"
         }
         try {
-            await employeeApi.unBanAccount(params, data.id).then(response => {
-                if (response.message === "Email already exists") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Mở khóa thất bại',
-
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Mở khóa thành công',
-
-                    });
-                    handleListUser();
-                }
-            }
-            );
-
+            await employeeApi.unBanAccount(params, data.id);
+            notification.success({ message: 'Mở khóa thành công' });
+            handleListUser();
         } catch (error) {
             console.log('Failed to fetch event list:' + error);
         }
@@ -269,54 +252,16 @@ const EmployeeManagement = () => {
                 "role": "isEmployee"
 
             }
-            await axiosClient.post("/employee/addEmployee", formatData)
-                .then(response => {
-                    console.log(response)
-                    if (response == "User with this phone number already exists") {
-                        return message.error('Số điện thoại không được trùng');
-                    }
-
-                    if (response == "User with this email already exists") {
-                        return message.error('Email không được trùng');
-                    }
-
-                    if (response == "User already exists") {
-                        return message.error('nhân viên đã tổn tại');
-                    } else
-                        if (response.message == "Validation failed: Email has already been taken") {
-                            message.error('Email has already been taken');
-                        } else
-                            if (response.message == "Validation failed: Phone has already been taken") {
-                                message.error('Validation failed: Phone has already been taken');
-                            } else
-                                if (response == undefined) {
-                                    notification["error"]({
-                                        message: `Thông báo`,
-                                        description:
-                                            'Tạo nhân viên thất bại',
-
-                                    });
-                                }
-                                else {
-                                    notification["success"]({
-                                        message: `Thông báo`,
-                                        description:
-                                            'Tạo nhân viên thành công',
-                                    });
-                                    form.resetFields();
-                                    handleList();
-                                }
-                }
-                );
-
+            await axiosClient.post("/employee/addEmployee", formatData);
+            notification.success({ message: 'Tạo tài khoản thành công' });
+            form.resetFields();
             setIsModalVisible(false);
-
+            handleList();
         } catch (error) {
-            throw error;
-        }
-        setTimeout(function () {
+            handleApiError(error, form);
+        } finally {
             setLoading(false);
-        }, 1000);
+        }
     }
 
     const CancelCreateRecruitment = () => {

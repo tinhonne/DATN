@@ -1,10 +1,13 @@
 package com.goalguard.backend.service.impl.order;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.CommonError;
+import com.goalguard.backend.exception.error.OrderError;
+import com.goalguard.backend.exception.error.BookingError;
 import com.goalguard.backend.dto.request.order.PlaceOrderRequest;
 import com.goalguard.backend.dto.response.order.OrderResponses;
 import com.goalguard.backend.entity.order.OrderEntity;
 import com.goalguard.backend.repository.order.OrderRepository;
-import com.goalguard.backend.service.order.OrderRejectedException;
 import com.goalguard.backend.service.order.OrderService;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -30,14 +33,14 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponses.Placed placeOrder(PlaceOrderRequest request) {
         if (!positive(request.userId()) || !positive(request.courtId()) || !positive(request.productId())
                 || request.quantity() == null || request.quantity() <= 0) {
-            throw new OrderRejectedException("Thiếu dữ liệu");
+            throw new AppException(CommonError.INVALID_INPUT);
         }
 
         BigDecimal unitPrice = orders.findProductPrice(request.productId())
-                .orElseThrow(() -> new OrderRejectedException("Sản phẩm không tồn tại"));
+                .orElseThrow(() -> new AppException(BookingError.PRODUCT_NOT_FOUND));
         BigDecimal total = unitPrice.multiply(BigDecimal.valueOf(request.quantity()));
         if (request.totalPrice() == null || total.compareTo(request.totalPrice()) != 0) {
-            throw new OrderRejectedException("Giá sản phẩm đã thay đổi");
+            throw new AppException(OrderError.PRICE_CHANGED);
         }
 
         OrderEntity order = orders.save(new OrderEntity(request.userId(), request.courtId(), request.productId(),

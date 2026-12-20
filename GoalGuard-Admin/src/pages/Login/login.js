@@ -1,5 +1,6 @@
+import { handleApiError } from '../../apis/apiError';
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
-import { Alert, Button, Divider, Form, Input, Modal, notification, Tag } from 'antd';
+import { Button, Divider, Form, Input, Modal, notification, Tag } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { useHistory } from "react-router-dom";
 import userApi from "../../apis/userApi";
@@ -7,43 +8,25 @@ import backgroundLogin from "../../assets/image/background-login.png";
 import "./login.css";
 
 const Login = () => {
+  const [form] = Form.useForm();
 
-  const [isLogin, setLogin] = useState(true);
   const [forgotPasswordModalVisible, setForgotPasswordModalVisible] = useState(false);
-  const [forgotPasswordForm] = Form.useForm(); // Add this line
+  const [forgotPasswordForm] = Form.useForm();
 
   let history = useHistory();
 
-  const onFinish = values => {
-    userApi.login(values.email, values.password)
-      .then(function (response) {
-        if (!response.status) {
-          setLogin(false);
-        }
-        else {
-          (async () => {
-            try {
-              console.log(response);
-              if (response.user.status !== "noactive") {
-                history.push("/dash-board");
-              } else {
-                notification["error"]({
-                  message: `Thông báo`,
-                  description:
-                    'Bạn không có quyền truy cập vào hệ thống',
-
-                });
-              }
-            } catch (error) {
-              console.log('Failed to fetch ping role:' + error);
-            }
-          })();
-        }
-      })
-      .catch(error => {
-        console.log("email or password error" + error)
-      });
-  }
+  const onFinish = async (values) => {
+    try {
+      const response = await userApi.login(values.email, values.password);
+      if (!response.status || response.user.status === "noactive") {
+        notification.error({ message: 'Bạn không có quyền truy cập vào hệ thống' });
+        return;
+      }
+      history.push('/dash-board');
+    } catch (error) {
+      handleApiError(error, form);
+    }
+  };
 
   const showForgotPasswordModal = () => {
     setForgotPasswordModalVisible(true);
@@ -53,10 +36,7 @@ const Login = () => {
     setForgotPasswordModalVisible(false);
   };
 
-  const handleForgotPasswordSubmit = async () => {
-    const values = await forgotPasswordForm.validateFields();
-    console.log(values.email);
-
+  const handleForgotPasswordSubmit = async (values) => {
     try {
       const data = {
         "email": values.email
@@ -68,11 +48,7 @@ const Login = () => {
       });
       setForgotPasswordModalVisible(false);
     } catch (error) {
-      notification.error({
-        message: 'Lỗi',
-        description: 'Đã có lỗi xảy ra khi gửi đường dẫn đổi mật khẩu.',
-      });
-      console.error('Forgot password error:', error);
+        handleApiError(error, forgotPasswordForm);
     }
   };
 
@@ -93,6 +69,7 @@ const Login = () => {
             <img className="formImg" src="https://n7media.coolmate.me/image/June2025/mau-san-pickleball-1.jpg" alt='spaceship' />
           </div>
           <Form
+              form={form}
             style={{ width: 340, marginBottom: 8 }}
             name="normal_login"
             className="loginform"
@@ -107,18 +84,6 @@ const Login = () => {
             <Form.Item style={{ marginBottom: 16, textAlign: "center" }}>
               <p className="text">Đăng nhập để vào hệ thống quản lý</p>
             </Form.Item>
-            <>
-              {isLogin === false ?
-                <Form.Item style={{ marginBottom: 16 }}>
-                  <Alert
-                    message="Tài khoản hoặc mật khẩu sai! Vui lòng nhập lại"
-                    type="error"
-                    showIcon
-                  />
-
-                </Form.Item>
-                : ""}
-            </>
             <Form.Item
               style={{ marginBottom: 20 }}
               name="email"
@@ -178,7 +143,7 @@ const Login = () => {
             <Button key="back" onClick={handleForgotPasswordCancel}>
               Hủy
             </Button>,
-            <Button key="submit" type="primary" onClick={handleForgotPasswordSubmit}>
+            <Button key="submit" type="primary" onClick={() => forgotPasswordForm.submit()}>
               Gửi đường dẫn đổi mật khẩu
             </Button>,
           ]}

@@ -281,6 +281,10 @@ public class BookingRepository {
             """);
     }
 
+    public boolean courtExists(String id) {
+        return !rows("SELECT id FROM courts WHERE id = ? AND deleted_at IS NULL", id).isEmpty();
+    }
+
     public List<Map<String, Object>> reviewsByCourt(String courtId) {
         return rows("""
             SELECT r.*, u.username AS user_name, u.image AS user_avatar

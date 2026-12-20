@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import { LockOutlined, MailOutlined, PhoneOutlined, UserOutlined } from '@ant-design/icons';
 import { Button, Card, Divider, Form, Input, notification, Modal, Checkbox } from 'antd';
 import React, { useState } from "react";
@@ -6,6 +7,7 @@ import axiosClient from "../../apis/axiosClient";
 import "./register.css";
 
 const RegisterCustomer = () => {
+    const [form] = Form.useForm();
 
     let history = useHistory();
 
@@ -20,36 +22,11 @@ const RegisterCustomer = () => {
                 "role": "isSeller",
                 "status": "noactive"
             }
-            await axiosClient.post("/auth/register", formatData)
-                .then(response => {
-                    console.log(response);
-                    if (response === "Email is exist") {
-                        return notification["error"]({
-                            message: "Thông báo",
-                            description: "Email đã tồn tại!",
-
-                        });
-                    }
-                    if (response === undefined) {
-                        notification["error"]({
-                            message: "Thông báo",
-                            description: "Đăng ký thất bại",
-
-                        });
-                    }
-                    else {
-                        notification["success"]({
-                            message: "Thông báo",
-                            description: "Đăng ký thành công",
-                        });
-                        setTimeout(function () {
-                            history.push("/login");
-                        }, 1000);
-                    }
-                }
-                );
+            await axiosClient.post("/auth/register", formatData);
+            notification.success({ message: "Đăng ký thành công" });
+            setTimeout(() => history.push("/login"), 1000);
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
         }
     }
 
@@ -82,6 +59,7 @@ const RegisterCustomer = () => {
                 <div id="wrapper">
                     <Card id="dialog" bordered={false} >
                         <Form
+                            form={form}
                             style={{ width: 370, marginBottom: 8 }}
                             name="normal_login"
                             className="loginform"

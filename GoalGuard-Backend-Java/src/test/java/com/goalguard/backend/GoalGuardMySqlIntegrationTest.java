@@ -49,6 +49,18 @@ class GoalGuardMySqlIntegrationTest {
     }
 
     @Test
+    void distinguishesUnreviewedCourtFromMissingCourt() throws Exception {
+        int court = insertCourtForRemoval();
+        mvc.perform(get("/api/reviews/{id}", court))
+            .andExpect(status().isOk())
+            .andExpect(content().json("[]"));
+        jdbc.update("UPDATE courts SET deleted_at = NOW() WHERE id = ?", court);
+        mvc.perform(get("/api/reviews/{id}", court))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("COURT_NOT_FOUND"));
+    }
+
+    @Test
     void returnsCatalogWithLegacyTrailingSlash() throws Exception {
         String area = "Test area " + UUID.randomUUID();
         jdbc.update("INSERT INTO areas (name, status) VALUES (?, 'active')", area);
@@ -99,8 +111,8 @@ class GoalGuardMySqlIntegrationTest {
                     {"email":"not-an-email","password":"   ","role":"isClient"}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.email").value("Email không đúng định dạng"))
-            .andExpect(jsonPath("$.errors.password").value("Mật khẩu không được để trống"));
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'email')].message").value(org.hamcrest.Matchers.hasItem("Email không đúng định dạng")))
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'password')].message").value(org.hamcrest.Matchers.hasItem("Mật khẩu không được để trống")));
 
         mvc.perform(post("/api/notifications")
                 .header(HttpHeaders.AUTHORIZATION, removalToken(insertCourtRemovalUser("isAdmin")))
@@ -109,8 +121,9 @@ class GoalGuardMySqlIntegrationTest {
                     {"title":"%s","content":"Thông báo thử nghiệm"}
                     """.formatted("a".repeat(256))))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.message").value("Tiêu đề không được vượt quá 255 ký tự"))
-            .andExpect(jsonPath("$.errors.title").value("Tiêu đề không được vượt quá 255 ký tự"));
+            .andExpect(jsonPath("$.result.errors[0].reason").value("SIZE"))
+            .andExpect(jsonPath("$.result.errors[0].params.max").value(255))
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'title')].message").value(org.hamcrest.Matchers.hasItem("Tiêu đề không được vượt quá 255 ký tự")));
 
         mvc.perform(post("/api/booking/book").header(HttpHeaders.AUTHORIZATION, clientToken).contentType("application/json")
                 .content("""
@@ -125,14 +138,14 @@ class GoalGuardMySqlIntegrationTest {
                     {"userId":1,"courtId":1,"productId":1,"quantity":0,"totalPrice":0}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.quantity").isString());
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'quantity')]").isNotEmpty());
 
         mvc.perform(post("/api/reviews").header(HttpHeaders.AUTHORIZATION, clientToken).contentType("application/json")
                 .content("""
                     {"id_customer":1,"id_courts":1,"rating":2.5}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.message").value("JSON hoặc kiểu dữ liệu không hợp lệ"));
+            .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 
         String email = UUID.randomUUID() + "@example.test";
         jdbc.update("INSERT INTO users (email, password, role, status) VALUES (?, 'fixture', 'isClient', 'actived')",
@@ -164,7 +177,9 @@ class GoalGuardMySqlIntegrationTest {
         String clientToken = removalToken(client);
         String adminToken = removalToken(admin);
 
-        mvc.perform(get("/api/user/profile")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/user/profile"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
         mvc.perform(get("/api/user/profile").header(HttpHeaders.AUTHORIZATION, clientToken))
             .andExpect(status().isOk());
         mvc.perform(post("/api/user/search").header(HttpHeaders.AUTHORIZATION, clientToken))
@@ -221,9 +236,9 @@ class GoalGuardMySqlIntegrationTest {
                     {"price":100000}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.name").isString())
-            .andExpect(jsonPath("$.errors.areaId").isString())
-            .andExpect(jsonPath("$.errors.fieldTypeId").isString());
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'name')]").isNotEmpty())
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'areaId')]").isNotEmpty())
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'fieldTypeId')]").isNotEmpty());
 
         String key = UUID.randomUUID().toString();
         jdbc.update("INSERT INTO areas (name) VALUES (?)", key);
@@ -254,7 +269,7 @@ class GoalGuardMySqlIntegrationTest {
                     {"name":"   "}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.name").isString());
+            .andExpect(jsonPath("$.result.errors[?(@.field == 'name')]").isNotEmpty());
     }
 
     @Test
@@ -328,8 +343,9 @@ class GoalGuardMySqlIntegrationTest {
         mvc.perform(delete("/api/courts/delete/{id}", court)
                 .header(HttpHeaders.AUTHORIZATION, removalToken(admin)))
             .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.upcomingBookings").value(2))
-            .andExpect(jsonPath("$.paidBookings").value(1));
+            .andExpect(jsonPath("$.code").value("COURT_HAS_BOOKINGS"))
+            .andExpect(jsonPath("$.result.upcomingBookings").value(2))
+            .andExpect(jsonPath("$.result.paidBookings").value(1));
         assertThat(jdbc.queryForObject("SELECT status FROM bookings WHERE id = ?", String.class, pending))
             .isEqualTo("pending");
 
@@ -428,7 +444,7 @@ class GoalGuardMySqlIntegrationTest {
                             {"user_id":%d,"court_id":%d,"booking_date":"2030-03-12","start_time":"15:30",
                              "end_time":"16:30","payment_method":"cash","total_amount":1}
                             """.formatted(user, court)))
-                    .andExpect(status().isOk())
+                    .andExpect(status().is(org.hamcrest.Matchers.isOneOf(200, 409)))
                     .andReturn().getResponse().getContentAsString();
             };
             var first = executor.submit(placeBooking);
@@ -437,7 +453,7 @@ class GoalGuardMySqlIntegrationTest {
             start.countDown();
 
             assertThat(new String[]{first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)})
-                .anyMatch(body -> body.contains("Booking time conflicts with existing booking"))
+                .anyMatch(body -> body.contains("BOOKING_TIME_CONFLICT"))
                 .anyMatch(body -> body.contains("total_amount"));
             assertThat(jdbc.queryForList("SELECT total_amount FROM bookings WHERE court_id = ?", BigDecimal.class, court))
                 .containsExactly(new BigDecimal("112500.00"));

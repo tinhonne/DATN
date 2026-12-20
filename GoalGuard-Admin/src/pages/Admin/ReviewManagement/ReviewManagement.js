@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import { DeleteOutlined, HomeOutlined, ShoppingOutlined, ArrowUpOutlined, ArrowDownOutlined, SearchOutlined } from '@ant-design/icons';
 import { PageHeader } from '@ant-design/pro-layout';
 import { BackTop, Breadcrumb, Button, Col, Input, Row, Space, Spin, Table, Popconfirm, notification } from 'antd';
@@ -18,8 +19,7 @@ const ReviewManagement = () => {
             setReviews(res);
             setFilteredReviews(res);
         } catch (error) {
-            console.error(error);
-            notification.error({ message: "Lỗi", description: "Lấy danh sách đánh giá thất bại!" });
+            handleApiError(error);
         } finally {
             setLoading(false);
         }
@@ -32,8 +32,7 @@ const ReviewManagement = () => {
             notification.success({ message: "Xóa thành công" });
             fetchReviews();
         } catch (error) {
-            console.error(error);
-            notification.error({ message: "Xóa thất bại" });
+            handleApiError(error);
         } finally {
             setLoading(false);
         }

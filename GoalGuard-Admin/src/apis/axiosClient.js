@@ -1,3 +1,4 @@
+import { interceptApiError } from './apiError';
 import axios from 'axios';
 import queryString from 'query-string';
 import { createBrowserHistory } from "history";
@@ -14,7 +15,7 @@ const axiosClient = axios.create({
 
 axiosClient.interceptors.request.use(async (config) => {
     const token = localStorage.getItem('token');
-    config.headers.Authorization = `${token}`;
+    if (token) config.headers.Authorization = token;
     return config;
 });
 
@@ -24,8 +25,8 @@ axiosClient.interceptors.response.use((response) => {
     }
     return response;
 }, (error) => {
-   
-    return error;
+    interceptApiError(error);
+    return Promise.reject(error);
 });
 
-export default axiosClient; 
+export default axiosClient;

@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import {
     Breadcrumb,
     Card,
@@ -35,7 +36,7 @@ const OrderHistory = () => {
         window.location.href = res.paymentUrl;
 
     } catch (err) {
-        console.error("PAY ERROR", err);
+        handleApiError(err);
     }
 };
 

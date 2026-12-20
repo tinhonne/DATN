@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import {
     BarsOutlined,
     DeleteOutlined,
@@ -28,7 +29,7 @@ import 'suneditor/dist/css/suneditor.min.css';
 import axiosClient from '../../apis/axiosClient';
 import newsApi from "../../apis/newsApi";
 import "./news.css";
-import uploadFileApi from '../../apis/uploadFileApi';
+import ImageUpload from '../../components/ImageUpload';
 import userApi from '../../apis/userApi';
 
 const NewsList = () => {
@@ -42,10 +43,8 @@ const NewsList = () => {
     const [total, setTotalList] = useState();
     const [currentPage, setCurrentPage] = useState(1);
     const [id, setId] = useState();
-    const [image, setImage] = useState();
     const [description, setDescription] = useState();
 
-    const [file, setUploadFile] = useState();
 
     const history = useHistory();
 
@@ -57,41 +56,20 @@ const NewsList = () => {
     const handleOkUser = async (values) => {
         setLoading(true);
         try {
-            var formData = new FormData();
-            formData.append("image", image);
-            await axiosClient.post("/uploadFile", formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
-            }).then(response => {
-                const categoryList = {
-                    "name": values.name,
-                    "description": description,
-                    "image": file,
-                }
-                return axiosClient.post("/news", categoryList).then(response => {
-                    if (response === undefined) {
-                        notification["error"]({
-                            message: `Thông báo`,
-                            description:
-                                'Tạo tin tức thất bại',
-                        });
-                    }
-                    else {
-                        notification["success"]({
-                            message: `Thông báo`,
-                            description:
-                                'Tạo tin tức thành công',
-                        });
-                        setOpenModalCreate(false);
-                        handleCategoryList();
-                    }
-                })
-            })
-
-            setLoading(false);
+            const categoryList = {
+                "name": values.name,
+                "description": description,
+                "image": values.image,
+            }
+            await axiosClient.post("/news", categoryList);
+            notification.success({ message: 'Thông báo', description: 'Tạo tin tức thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -102,31 +80,17 @@ const NewsList = () => {
             const categoryList = {
                 "name": values.name,
                 "description": description,
-                "image": file,
+                "image": values.image,
             }
-            await axiosClient.put("/news/" + id, categoryList).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa tin tức thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa tin tức thành công',
-                    });
-                    setUploadFile();
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-            setLoading(false);
-
+            await axiosClient.put("/news/" + id, categoryList);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa tin tức thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -156,32 +120,14 @@ const NewsList = () => {
     const handleDeleteCategory = async (id) => {
         setLoading(true);
         try {
-            await newsApi.deleteNews(id).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa tin tức thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa tin tức thành công',
-
-                    });
-                    setCurrentPage(1);
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            await newsApi.deleteNews(id);
+            notification.success({ message: 'Thông báo', description: 'Xóa tin tức thành công' });
+            setCurrentPage(1);
+            handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            handleApiError(error);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -219,14 +165,6 @@ const NewsList = () => {
     }
 
 
-    const handleChangeImage = async (e) => {
-        setLoading(true);
-        const response = await uploadFileApi.uploadFile(e);
-        if (response) {
-            setUploadFile(response);
-        }
-        setLoading(false);
-    }
 
     const columns = [
         {
@@ -387,7 +325,6 @@ const NewsList = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -489,13 +426,7 @@ const NewsList = () => {
                                 name="image"
                                 label="Chọn ảnh"
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="avatar"
-                                    name="file"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
 
                         </Form>
@@ -512,7 +443,6 @@ const NewsList = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {
@@ -607,13 +537,7 @@ const NewsList = () => {
                                 name="image"
                                 label="Chọn ảnh"
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="avatar"
-                                    name="file"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
                         </Form>
 

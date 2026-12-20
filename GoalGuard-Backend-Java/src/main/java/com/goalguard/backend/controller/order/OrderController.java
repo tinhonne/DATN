@@ -1,16 +1,15 @@
 package com.goalguard.backend.controller.order;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.OrderError;
 import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.dto.request.order.PlaceOrderRequest;
 import com.goalguard.backend.dto.request.order.UpdateOrderStatusRequest;
 import com.goalguard.backend.dto.response.order.OrderResponses;
-import com.goalguard.backend.service.order.OrderRejectedException;
 import com.goalguard.backend.service.order.OrderService;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,22 +44,16 @@ class OrderController {
     ResponseEntity<?> orderById(@PathVariable long id) {
         return orders.find(id)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(new OrderResponses.Message("Order not found")));
+                .orElseThrow(() -> new AppException(OrderError.ORDER_NOT_FOUND));
     }
 
     @PutMapping(ApiRoutes.ORDER_UPDATE_STATUS)
     ResponseEntity<OrderResponses.StatusResult> updateStatus(@PathVariable long id,
                                                         @Valid @RequestBody UpdateOrderStatusRequest request) {
         return switch (orders.updateStatus(id, request.status())) {
-            case INVALID_STATUS -> ResponseEntity.badRequest().body(new OrderResponses.StatusResult(false));
+            case INVALID_STATUS -> throw new AppException(OrderError.INVALID_ORDER_STATUS);
             case UPDATED -> ResponseEntity.ok(new OrderResponses.StatusResult(true));
-            case ORDER_NOT_FOUND -> ResponseEntity.ok(new OrderResponses.StatusResult(false));
+            case ORDER_NOT_FOUND -> throw new AppException(OrderError.ORDER_NOT_FOUND);
         };
-    }
-
-    @ExceptionHandler(OrderRejectedException.class)
-    ResponseEntity<OrderResponses.Message> rejectedOrder(OrderRejectedException exception) {
-        return ResponseEntity.badRequest().body(new OrderResponses.Message(exception.getMessage()));
     }
 }

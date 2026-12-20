@@ -1,5 +1,7 @@
 package com.goalguard.backend.service.impl.content;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.ContentError;
 import com.goalguard.backend.dto.request.content.CreateNewsRequest;
 import com.goalguard.backend.dto.request.content.UpdateNewsRequest;
 import com.goalguard.backend.dto.response.content.NewsResponse;
@@ -47,13 +49,13 @@ public class NewsServiceImpl implements NewsService {
     @Override
     @Transactional
     public void update(String id, UpdateNewsRequest body) {
-        news.findByLegacyId(id).ifPresent(entity -> {
-            entity.setName(body.name());
-            entity.setDescription(body.description());
-            if (body.image() != null && body.image().isTextual() && !body.image().textValue().isEmpty()) {
-                entity.setImage(body.image().textValue());
-            }
-        });
+        var entity = news.findByLegacyId(id)
+            .orElseThrow(() -> new AppException(ContentError.NEWS_NOT_FOUND));
+        entity.setName(body.name());
+        entity.setDescription(body.description());
+        if (body.image() != null && body.image().isTextual() && !body.image().textValue().isEmpty()) {
+            entity.setImage(body.image().textValue());
+        }
     }
 
     @Override

@@ -3,6 +3,19 @@
 
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Register before the dev-server overlay. Keep native layout warnings
+      // visible in DevTools without blocking navigation between client pages.
+      if ('%NODE_ENV%' === 'development') {
+        window.addEventListener('error', function (event) {
+          if (event.error == null &&
+              event.message === 'ResizeObserver loop completed with undelivered notifications.') {
+            event.stopImmediatePropagation();
+            console.warn(event.message);
+          }
+        });
+      }
+    </script>
     <link rel="icon" href="https://toeic-ptit.aisenote.com/_next/static/images/ptit-logo-c5be62e95f69e6f8285d1fd2ee0688ca.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />

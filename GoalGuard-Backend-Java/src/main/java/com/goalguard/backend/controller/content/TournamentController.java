@@ -1,5 +1,8 @@
 package com.goalguard.backend.controller.content;
 
+import com.goalguard.backend.exception.error.CommonError;
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.ContentError;
 import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.dto.request.content.CreateTournamentRequest;
 import com.goalguard.backend.dto.request.content.TournamentApprovalRequest;
@@ -11,7 +14,6 @@ import com.goalguard.backend.dto.response.content.UserTournamentResponse;
 import com.goalguard.backend.service.content.TournamentService;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,7 +44,7 @@ public class TournamentController {
     ResponseEntity<?> detail(@PathVariable String id) {
         return tournaments.byId(id)
             .<ResponseEntity<?>>map(ResponseEntity::ok)
-            .orElseGet(() -> ResponseEntity.status(404).body(new ContentMessageResponse("Tournament not found")));
+            .orElseThrow(() -> new AppException(ContentError.TOURNAMENT_NOT_FOUND));
     }
 
     @PostMapping(ApiRoutes.TOURNAMENT_CREATE)
@@ -53,13 +55,13 @@ public class TournamentController {
     @PutMapping(ApiRoutes.TOURNAMENT_UPDATE)
     ResponseEntity<?> update(@PathVariable String id, @Valid @RequestBody UpdateTournamentRequest body) {
         return tournaments.update(id, body).<ResponseEntity<?>>map(ResponseEntity::ok)
-            .orElseGet(() -> ResponseEntity.internalServerError().body(new ContentMessageResponse("Error updating tournament")));
+            .orElseThrow(() -> new AppException(CommonError.INVALID_INPUT));
     }
 
     @PutMapping(ApiRoutes.TOURNAMENT_APPROVE)
     ResponseEntity<ContentMessageResponse> approve(@PathVariable String id, @Valid @RequestBody TournamentApprovalRequest body) {
         if (!tournaments.approve(id, body.approvalStatus())) {
-            return ResponseEntity.status(404).body(new ContentMessageResponse("Tournament not found"));
+            throw new AppException(ContentError.TOURNAMENT_NOT_FOUND);
         }
         return ResponseEntity.ok(new ContentMessageResponse("Tournament approval status updated successfully"));
     }
@@ -68,10 +70,5 @@ public class TournamentController {
     ContentMessageResponse delete(@PathVariable String id) {
         tournaments.delete(id);
         return new ContentMessageResponse("Tournament deleted successfully");
-    }
-
-    @ExceptionHandler(DataAccessException.class)
-    ResponseEntity<ContentMessageResponse> databaseError() {
-        return ResponseEntity.internalServerError().body(new ContentMessageResponse("Tournament operation failed"));
     }
 }

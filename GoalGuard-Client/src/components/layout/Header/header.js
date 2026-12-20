@@ -111,7 +111,7 @@ function Topbar() {
        
           <Row align="middle" gutter={12}>
             {token && (
-              <Popover title="Thông báo hủy sân" content={cancellationList} trigger="click"
+              <Popover title="Thông báo hủy sân" content={cancellationList} trigger="click" placement="bottomRight"
                 onVisibleChange={open => { if (open) loadNotices(); }}>
                 <Badge count={notices.length}>
                   <Button aria-label="Thông báo hủy sân" type="text" icon={<BellOutlined />} />

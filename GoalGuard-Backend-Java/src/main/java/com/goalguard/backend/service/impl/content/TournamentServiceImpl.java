@@ -1,5 +1,7 @@
 package com.goalguard.backend.service.impl.content;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.ContentError;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -73,7 +75,9 @@ public class TournamentServiceImpl implements TournamentService {
         if (REQUEST_FIELDS.stream().noneMatch(field -> hasValue(body.value(field)))) {
             return Optional.empty();
         }
-        tournaments.findByLegacyId(id).ifPresent(tournament -> applyUpdates(tournament, body));
+        var tournament = tournaments.findByLegacyId(id)
+            .orElseThrow(() -> new AppException(ContentError.TOURNAMENT_NOT_FOUND));
+        applyUpdates(tournament, body);
         return Optional.of(changed(body.fields(), JsonNodeFactory.instance.textNode(id)));
     }
 

@@ -32,7 +32,6 @@ const ProductList = () => {
 
   const handleReadMore = (id) => {
     history.push("/product-detail/" + id);
-    window.location.reload();
   };
 
   const handleCategoryDetails = (id) => {
@@ -79,15 +78,16 @@ const ProductList = () => {
 
         const courtResponse = await courtsManagementApi.getCourtByCategory(id);
         const filteredResponse = courtResponse.filter(
-          (item) => item.approval_status !== "pending"
+          (item) => item.approval_status === "approved"
         );
         
         setProductDetail(filteredResponse);
 
-        await loadFieldTypes(); // 🟩 load loại sân
-        setLoading(false);
+        await loadFieldTypes();
       } catch (error) {
         console.log("Failed to fetch data:", error);
+      } finally {
+        setLoading(false);
       }
     })();
 
@@ -98,7 +98,7 @@ const ProductList = () => {
   const filteredProducts = productDetail.filter((item) => {
     const matchKeyword = item.name
       .toLowerCase()
-      .includes(searchKeyword.toLowerCase());
+      .includes(searchKeyword.trim().toLowerCase());
 
     const matchType =
       selectedType === "" || item.field_type === selectedType;
@@ -112,7 +112,7 @@ const paginatedProducts = filteredProducts.slice(startIndex, endIndex);
 
   return (
     <div>
-      <Spin spinning={false}>
+      <Spin spinning={loading}>
         <Card className="container_details">
           <div className="product_detail">
             <div style={{ marginLeft: 5, marginBottom: 10, marginTop: 10 }}>

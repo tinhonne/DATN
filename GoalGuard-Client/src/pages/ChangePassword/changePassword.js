@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { handleApiError } from '../../apis/apiError';
+import React, { useEffect } from 'react';
 import "./changePassword.css";
 import { useHistory } from "react-router-dom";
-import { Form, Input, Button, Divider, Alert, notification } from 'antd';
+import { Form, Input, Button, Divider, notification } from 'antd';
 import backgroundLogin from "../../assets/image/background-login.png";
 import { useParams } from "react-router-dom";
 import axiosClient from '../../apis/axiosClient';
 
 const ChangePassWord = () => {
+    const [form] = Form.useForm();
 
-    const [isLogin, setLogin] = useState(false);
 
     let history = useHistory();
     let { id } = useParams();
@@ -19,33 +20,13 @@ const ChangePassWord = () => {
             newPassword: values.password
         }
         const currentUser = JSON.parse(localStorage.getItem("user"));
-        axiosClient.put("/user/changePassword/" + currentUser.id, resetPassWord)
-            .then(function (response) {
-                console.log(response);
-                if (response.message == "Current password is incorrect") {
-                    return notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Mật khẩu hiện tại không đúng!',
-
-                    });
-                }
-                if (response === undefined) {
-                    setLogin(true);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Thay đổi mật khẩu thành công',
-
-                    });
-                    history.push("/login");
-                }
-            })
-            .catch(error => {
-                console.log("password error" + error)
-            });
+        try {
+            await axiosClient.put("/user/changePassword/" + currentUser.id, resetPassWord);
+            notification.success({ message: "Thay đổi mật khẩu thành công" });
+            history.push("/login");
+        } catch (error) {
+            handleApiError(error, form);
+        }
     }
     useEffect(() => {
 
@@ -60,6 +41,7 @@ const ChangePassWord = () => {
                         <img className="formImg" src={backgroundLogin} alt='spaceship' />
                     </div>
                     <Form
+                        form={form}
                         style={{ width: 340, marginBottom: 8 }}
                         name="normal_login"
                         className="loginform"
@@ -74,18 +56,6 @@ const ChangePassWord = () => {
                         <Form.Item style={{ marginBottom: 16, textAlign: "center" }}>
                             <p className="text">Thay đổi mật khẩu</p>
                         </Form.Item>
-                        <>
-                            {isLogin === true ?
-                                <Form.Item style={{ marginBottom: 16 }}>
-                                    <Alert
-                                        message="Error changing password"
-                                        type="error"
-                                        showIcon
-                                    />
-
-                                </Form.Item>
-                                : ""}
-                        </>
                         <Form.Item
                             name="currentPassword"
                             rules={[

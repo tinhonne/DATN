@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { handleApiError } from '../../apis/apiError';
+import React, { useEffect } from 'react';
 import "./resetPassword.css";
 import { useHistory } from "react-router-dom";
-import { Form, Input, Button, Divider, Alert,notification } from 'antd';
+import { Form, Input, Button, Divider,notification } from 'antd';
 import backgroundLogin from "../../assets/image/background-login.png";
 import { useParams } from "react-router-dom";
 import axiosClient from '../../apis/axiosClient';
 
 const ResetPassword = () => {
+    const [form] = Form.useForm();
 
-    const [isLogin, setLogin] = useState(false);
 
     let history = useHistory();
     let { id } = useParams();
@@ -18,29 +19,13 @@ const ResetPassword = () => {
                 token: id,
                 newPassword: values.password 
         }
-        axiosClient.post("/auth/reset-password", resetPassWord)
-            .then(function (response) {
-                if (response === undefined) {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Cập nhật mật khẩu thất bại',
-
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Cập nhật mật khẩu thành công',
-
-                    });
-                    history.push("/login");
-                }
-            })
-            .catch(error => {
-                console.log("password error" + error)
-            });
+        try {
+            await axiosClient.post("/auth/reset-password", resetPassWord);
+            notification.success({ message: 'Cập nhật mật khẩu thành công' });
+            history.push("/login");
+        } catch (error) {
+            handleApiError(error, form);
+        }
     }
     useEffect(() => {
 
@@ -55,6 +40,7 @@ const ResetPassword = () => {
                         <img className="formImg" src={backgroundLogin} alt='spaceship' />
                     </div>
                     <Form
+                        form={form}
                         style={{ width: 340, marginBottom: 8 }}
                         name="normal_login"
                         className="loginform"
@@ -69,18 +55,6 @@ const ResetPassword = () => {
                         <Form.Item style={{ marginBottom: 16, textAlign: "center" }}>
                             <p className="text">Thay đổi mật khẩu</p>
                         </Form.Item>
-                        <>
-                            {isLogin === true ?
-                                <Form.Item style={{ marginBottom: 16 }}>
-                                    <Alert
-                                        message="Error changing password"
-                                        type="error"
-                                        showIcon
-                                    />
-
-                                </Form.Item>
-                                : ""}
-                        </>
                         <Form.Item
                             name="password"
                             rules={[

@@ -1,5 +1,7 @@
 package com.goalguard.backend.service.impl.auth;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.UserError;
 import java.sql.SQLException;
 
 final class AccountConstraint {
@@ -8,12 +10,12 @@ final class AccountConstraint {
     private AccountConstraint() {
     }
 
-    static boolean isDuplicateKey(Throwable failure) {
+    static RuntimeException translate(RuntimeException failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof SQLException sqlException && sqlException.getErrorCode() == MYSQL_DUPLICATE_KEY) {
-                return true;
+                return new AppException(UserError.EMAIL_EXISTED);
             }
         }
-        return false;
+        return failure;
     }
 }

@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     Breadcrumb, Button, Card, Divider,
     Modal,
@@ -62,7 +63,7 @@ const CartHistory = () => {
             setLoading(false);
 
         } catch (error) {
-            throw error;
+            handleApiError(error);
         }
     }
 
@@ -187,10 +188,7 @@ const handlePayBooking = async (order) => {
         
         window.location.href = res.paymentUrl;
     } catch (err) {
-        console.error("PAY ERROR =", err);
-        notification.error({
-            message: "Thanh toán thất bại",
-        });
+        handleApiError(err);
     }
 };
 

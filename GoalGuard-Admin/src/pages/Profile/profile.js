@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import {
     FormOutlined,
     HomeOutlined
@@ -16,18 +17,17 @@ import {
 } from 'antd';
 import React, { useEffect, useState } from 'react';
 import ReactWeather, { useOpenWeather } from 'react-open-weather';
-import uploadFileApi from '../../apis/uploadFileApi';
+import ImageUpload from '../../components/ImageUpload';
 import userApi from "../../apis/userApi";
 import "./profile.css";
 
 
 const Profile = () => {
+    const [form] = Form.useForm();
 
     const [loading, setLoading] = useState(true);
     const [userData, setUserData] = useState([]);
     const [isVisibleModal, setVisibleModal] = useState(false);
-    const [file, setUploadFile] = useState();
-    const [image_qr, setImageQR] = useState();
 
     const { data, isLoading, errorMessage } = useOpenWeather({
         key: '03b81b9c18944e6495d890b189357388',
@@ -70,8 +70,8 @@ const Profile = () => {
                 "email": values.email,
                 "phone": values.phone,
                 "username": values.username,
-                "image": file,
-                "image_qr": image_qr
+                "image": values.image,
+                "image_qr": values.image2
             };
             console.log(userData);
             await userApi.updateProfile(formatData, userData.id)
@@ -88,33 +88,16 @@ const Profile = () => {
                             description: 'Cập nhật tài khoản thành công',
                         });
                         setVisibleModal(false)
-                        setUploadFile();
 
                     }
                 });
             fetchData();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
         }
     };
 
-    const handleChangeImage = async (e) => {
-        setLoading(true);
-        const response = await uploadFileApi.uploadFile(e);
-        if (response) {
-            setUploadFile(response);
-        }
-        setLoading(false);
-    }
 
-    const handleChangeImageQR = async (e) => {
-        setLoading(true);
-        const response = await uploadFileApi.uploadFile(e);
-        if (response) {
-            setImageQR(response);
-        }
-        setLoading(false);
-    }
 
     return (
         <div>
@@ -205,6 +188,7 @@ const Profile = () => {
                         footer={null}
                     >
                         <Form
+                            form={form}
                             initialValues={{
                                 username: userData?.username,
                                 email: userData?.email,
@@ -259,26 +243,14 @@ const Profile = () => {
                                     name="image"
                                     label="Chọn ảnh"
                                 >
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={handleChangeImage}
-                                        id="avatar"
-                                        name="file"
-                                    />
+                                    <ImageUpload setLoading={setLoading} />
                                 </Form.Item>
 
                                 <Form.Item
                                     name="image2"
                                     label="Chọn ảnh QR"
                                 >
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={handleChangeImageQR}
-                                        id="avatar2"
-                                        name="file"
-                                    />
+                                    <ImageUpload setLoading={setLoading} />
                                 </Form.Item>
                                 <Form.Item>
                                     <Button type="primary" htmlType="submit">

@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -29,7 +30,7 @@ import React, { useEffect, useState } from 'react';
 import tournamentApi from "../../../apis/tournamentApi";
 import "./tournamentResult.css";
 import fieldtypesApi from '../../../apis/fieldtypesApi';
-import uploadFileApi from '../../../apis/uploadFileApi';
+import ImageUpload from '../../../components/ImageUpload';
 import userApi from '../../../apis/userApi';
 import { useHistory, useParams } from "react-router-dom";
 import areaManagementApi from '../../../apis/areaManagementApi';
@@ -47,7 +48,6 @@ const TournamentResult = () => {
     const [form] = Form.useForm();
     const [form2] = Form.useForm();
     const [id, setId] = useState();
-    const [file, setUploadFile] = useState();
 
     const showModal = () => {
         setOpenModalCreate(true);
@@ -59,39 +59,18 @@ const TournamentResult = () => {
             const tournamentInfo = {
                 "tournament_id": values.tournament_id,
                 "result_info": values.result_info,
-                "image": file,
+                "image": values.image,
             };
 
-            return tournamentResultApi.addTournamentResult(tournamentInfo).then(response => {
-                if (response.message === "Asset with the same name already exists") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên kết quả giải đấu không được trùng',
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo kết quả giải đấu thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo kết quả giải đấu thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-
+            await tournamentResultApi.addTournamentResult(tournamentInfo);
+            notification.success({ message: 'Thông báo', description: 'Tạo kết quả giải đấu thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -101,40 +80,17 @@ const TournamentResult = () => {
             const tournamentInfo = {
                 "tournament_id": values.tournament_id,
                 "result_info": values.result_info,
-                "image": file,
+                "image": values.image,
             };
-            return tournamentResultApi.updateTournamentResult(tournamentInfo, id).then(response => {
-                if (response.message === "Asset with the same name already exists") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên kết quả giải đấu không được trùng',
-                    });
-                    setLoading(false);
-                    return;
-                }
-
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa kết quả giải đấu thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa kết quả giải đấu thành công',
-                    });
-                    setUploadFile();
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-
+            await tournamentResultApi.updateTournamentResult(tournamentInfo, id);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa kết quả giải đấu thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -180,41 +136,13 @@ const TournamentResult = () => {
     const handleDeleteCategory = async (id) => {
         setLoading(true);
         try {
-            await tournamentResultApi.deleteTournamentResult(id).then(response => {
-                if (response.message === "Cannot delete the asset because it is referenced in another process or event.") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            "Không thể xóa kết quả giải đấu vì nó đã được sử dụng trong một kết quả giải đấu hoặc quá trình khác.",
-
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa kết quả giải đấu thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa kết quả giải đấu thành công',
-
-                    });
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            await tournamentResultApi.deleteTournamentResult(id);
+            notification.success({ message: 'Thông báo', description: 'Xóa kết quả giải đấu thành công' });
+            handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            handleApiError(error);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -309,14 +237,6 @@ const TournamentResult = () => {
 
 
 
-    const handleChangeImage = async (e) => {
-        setLoading(true);
-        const response = await uploadFileApi.uploadFile(e);
-        if (response) {
-            setUploadFile(response);
-        }
-        setLoading(false);
-    }
 
 
     const [userData, setUserData] = useState([]);
@@ -424,7 +344,6 @@ const TournamentResult = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -494,13 +413,7 @@ const TournamentResult = () => {
                                 ]}
                                 style={{ marginBottom: 10 }}
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="image"
-                                    name="image"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
                         </Spin>
                     </Form>
@@ -515,7 +428,6 @@ const TournamentResult = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {
@@ -578,13 +490,7 @@ const TournamentResult = () => {
                                 label="Chọn ảnh"
                                 style={{ marginBottom: 10 }}
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="image"
-                                    name="image"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
                         </Spin>
                     </Form>

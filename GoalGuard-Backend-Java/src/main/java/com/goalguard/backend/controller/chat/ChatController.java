@@ -1,9 +1,13 @@
 package com.goalguard.backend.controller.chat;
 
+import com.goalguard.backend.exception.error.UserError;
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.AuthenticationError;
+import com.goalguard.backend.exception.error.CommonError;
+import com.goalguard.backend.exception.error.ChatError;
 import com.goalguard.backend.config.ApiRoutes;
 import jakarta.validation.Valid;
 
-import static com.goalguard.backend.dto.response.chat.ChatResponses.Response.failure;
 import static com.goalguard.backend.dto.response.chat.ChatResponses.Response.success;
 
 import com.goalguard.backend.auth.LegacyToken;
@@ -21,12 +25,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.TransactionException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -51,27 +50,27 @@ class ChatController {
                      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
                      HttpServletRequest request) {
         if (!service.isConfigured()) {
-            return failure("Chưa cấu hình API Key Gemini");
+            throw new AppException(ChatError.CHAT_UNAVAILABLE);
         }
         long userId = resolveUser(authorization);
         if (body.userId() != null) {
             verifyUser(userId, body.userId());
         }
         if (!validSession(body.sessionId(), userId)) {
-            return failure(sessionError(body.sessionId()));
+            throw new AppException(ChatError.INVALID_SESSION);
         }
         String rateKey = userId == 0 ? "guest:" + request.getRemoteAddr() : "user:" + userId;
         ChatService.RateResult rate = service.checkRate(rateKey);
         if (rate.retryAfter() > 0) {
-            return new Response<>(false,
-                "Bạn đã gửi quá nhiều tin nhắn. Vui lòng chờ " + rate.retryAfter() + " giây.",
-                new RateLimit(rate.retryAfter()));
+            throw new AppException(ChatError.RATE_LIMITED, new RateLimit(rate.retryAfter()));
         }
 
         ChatReply reply = service.send(userId, body.sessionId(),
             body.message(), rate.remaining());
-        return reply == null ? failure("Người dùng không tồn tại trong hệ thống") :
-            success("Gửi tin nhắn thành công", reply);
+        if (reply == null) {
+            throw new AppException(UserError.USER_NOT_FOUND);
+        }
+        return success("Gửi tin nhắn thành công", reply);
     }
 
     @PostMapping(ApiRoutes.CHAT_CLEAR_HISTORY)
@@ -80,7 +79,7 @@ class ChatController {
                              String authorization) {
         long userId = resolveUser(authorization);
         if (!validSession(body.sessionId(), userId)) {
-            return failure(sessionError(body.sessionId()));
+            throw new AppException(ChatError.INVALID_SESSION);
         }
         service.clear(userId, body.sessionId());
         return success("Xóa lịch sử trò chuyện thành công", null);
@@ -92,7 +91,7 @@ class ChatController {
                         String authorization) {
         long userId = resolveUser(authorization);
         if (!validSession(sessionId, userId)) {
-            return failure(sessionError(sessionId));
+            throw new AppException(ChatError.INVALID_SESSION);
         }
         List<ChatTurn> messages = service.history(userId, sessionId);
         return success("Lấy lịch sử thành công", new History(sessionId, messages.size(), messages));
@@ -127,23 +126,9 @@ class ChatController {
         long verifiedUserId = resolveUser(authorization);
         verifyUser(verifiedUserId, null);
         if (!service.isAdministrator(verifiedUserId)) {
-            throw new AccessError(HttpStatus.FORBIDDEN, "Bạn không có quyền xem thống kê bộ nhớ đệm");
+            throw new AppException(CommonError.FORBIDDEN);
         }
         return success("Cache stats retrieved", service.stats());
-    }
-
-    @ExceptionHandler(AccessError.class)
-    ResponseEntity<Response<?>> accessError(AccessError error) {
-        Response<?> body = error.status == HttpStatus.UNAUTHORIZED
-            ? new Response<>(false, error.getMessage(), new LoginRequired(true))
-            : failure(error.getMessage());
-        return ResponseEntity.status(error.status).body(body);
-    }
-
-    @ExceptionHandler({DataAccessException.class, TransactionException.class})
-    Response<?> databaseError() {
-        LOG.warn("Chatbot request unavailable due to a database error");
-        return failure("Lỗi truy cập dữ liệu. Vui lòng thử lại sau.");
     }
 
     private long resolveUser(String authorization) {
@@ -153,37 +138,24 @@ class ChatController {
         try {
             return tokens.parse(authorization).userId();
         } catch (IllegalArgumentException ex) {
-            throw new AccessError(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+            throw new AppException(AuthenticationError.UNAUTHENTICATED, new LoginRequired(true));
         } catch (IllegalStateException ex) {
             LOG.error("Chatbot authentication is unavailable");
-            throw new AccessError(HttpStatus.SERVICE_UNAVAILABLE, "Xác thực tạm thời không khả dụng");
+            throw new AppException(ChatError.CHAT_UNAVAILABLE);
         }
     }
 
     private void verifyUser(long verifiedUserId, Long requestedUserId) {
         if (verifiedUserId == 0) {
-            throw new AccessError(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để có tư vấn cá nhân hóa");
+            throw new AppException(AuthenticationError.UNAUTHENTICATED, new LoginRequired(true));
         }
         if (requestedUserId != null && verifiedUserId != requestedUserId) {
-            throw new AccessError(HttpStatus.FORBIDDEN, "Bạn không có quyền xem thông tin của tài khoản này");
+            throw new AppException(CommonError.FORBIDDEN);
         }
     }
 
     private boolean validSession(String sessionId, long userId) {
         return sessionId != null && SESSION_ID.matcher(sessionId).matches() &&
             (userId > 0 || sessionId.length() >= 20);
-    }
-
-    private String sessionError(String sessionId) {
-        return sessionId == null || sessionId.isBlank() ? "Thiếu sessionId" : "sessionId không hợp lệ";
-    }
-
-    private static final class AccessError extends RuntimeException {
-        private final HttpStatus status;
-
-        private AccessError(HttpStatus status, String message) {
-            super(message);
-            this.status = status;
-        }
     }
 }

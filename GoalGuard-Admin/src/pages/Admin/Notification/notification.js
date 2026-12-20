@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     HomeOutlined,
     PlusOutlined,
@@ -57,27 +58,15 @@ const Visitors = () => {
                 "content": values.content,
                 "role": values.role,
             };
-            return userApi.sendNotification(categoryList).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo thông báo thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo thông báo thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleList();
-                }
-            })
-
+            await userApi.sendNotification(categoryList);
+            notification.success({ message: 'Thông báo', description: 'Tạo thông báo thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -96,6 +85,7 @@ const Visitors = () => {
                     message: 'Thông báo',
                     description: 'Gửi thông báo thành công',
                 });
+                form2.resetFields();
                 setOpenModalCreate2(false);
                 handleList();
             } else {
@@ -105,7 +95,7 @@ const Visitors = () => {
                 });
             }
         } catch (error) {
-            console.log('Failed to send notification:', error);
+            handleApiError(error, form2);
         } finally {
             setLoading(false);
         }
@@ -225,7 +215,7 @@ columns={columns} pagination={{ position: ['bottomCenter'] }} dataSource={newsLi
                         footer={null}
                     >
                         <Form
-                            form={form}
+                            form={form2}
                             onFinish={handleOkCreate2}
                             layout="vertical"
                         >
@@ -267,7 +257,6 @@ columns={columns} pagination={{ position: ['bottomCenter'] }} dataSource={newsLi
                                 form
                                     .validateFields()
                                     .then((values) => {
-                                        form.resetFields();
                                         handleOkUser(values);
                                     })
                                     .catch((info) => {

@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -48,73 +49,30 @@ const AreaManagement = () => {
     const handleOkUser = async (values) => {
         setLoading(true);
         try {
-            return areaManagementApi.addArea(values.name, values.status,).then(response => {
-                if (response.message == "Tên khu vực đã tồn tại") {
-                    setLoading(false);
-                    return notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên khu vực đã tồn tại.',
-
-                    });
-                }
-
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo khu vực thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo khu vực thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-
+            await areaManagementApi.addArea(values.name, values.status);
+            notification.success({ message: 'Thông báo', description: 'Tạo khu vực thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
     const handleUpdateCategory = async (values) => {
         setLoading(true);
         try {
-            return areaManagementApi.updateArea(id, values.name, values.status).then(response => {
-                if (response.messs == "Tên khu vực đã tồn tại") {
-                    setLoading(false);
-                    return notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên loại khu vực đã tồn tại.',
-
-                    });
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa khu vực thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa khu vực thành công',
-                    });
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-
+            await areaManagementApi.updateArea(id, values.name, values.status);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa khu vực thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -142,41 +100,13 @@ const AreaManagement = () => {
     const handleDeleteCategory = async (id) => {
         setLoading(true);
         try {
-            await areaManagementApi.deleteArea(id).then(response => {
-                if (response.message === "Không thể xóa khu vực do đang có hàng khác tham chiếu đến") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            "Không thể xóa khu vực do đang có hàng khác tham chiếu đến",
-
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa khu vực khu vực thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa khu vực khu vực thành công',
-
-                    });
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            await areaManagementApi.deleteArea(id);
+            notification.success({ message: 'Thông báo', description: 'Xóa khu vực khu vực thành công' });
+            handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            handleApiError(error);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -341,7 +271,6 @@ columns={columns} pagination={{ position: ['bottomCenter'] }} dataSource={catego
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -417,7 +346,6 @@ columns={columns} pagination={{ position: ['bottomCenter'] }} dataSource={catego
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {

@@ -20,8 +20,7 @@ const userApi = {
                 password,
             })
             .then(response => {
-                console.log(response);
-                if (response.user.status !== "noactive") {
+                if (response.status && response.user.status !== "noactive") {
                     localStorage.setItem("token", response.token);
                     localStorage.setItem("user", JSON.stringify(response.user));
                 }

@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import {
     FormOutlined,
     HomeOutlined
@@ -19,16 +20,16 @@ import React, { useEffect, useState } from 'react';
 import ReactWeather, { useOpenWeather } from 'react-open-weather';
 import { Select } from "antd";
 
-import uploadFileApi from '../../apis/uploadFileApi';
+import ImageUpload from '../../components/ImageUpload';
 import userApi from "../../apis/userApi";
 
 import "./profile.css";
 
 const Profile = () => {
+    const [form] = Form.useForm();
     const [loading, setLoading] = useState(true);
     const [userData, setUserData] = useState({});
     const [isVisibleModal, setVisibleModal] = useState(false);
-    const [file, setUploadFile] = useState(null);
 
     const { data, isLoading, errorMessage } = useOpenWeather({
         key: '03b81b9c18944e6495d890b189357388',
@@ -56,12 +57,7 @@ const Profile = () => {
 
     const handleFormSubmit = async (values) => {
         try {
-            const payload = {
-                ...values,
-                image: file
-            };
-
-            const res = await userApi.updateProfile(payload, userData.id);
+            const res = await userApi.updateProfile(values, userData.id);
 
             if (!res) {
                 notification.error({
@@ -75,20 +71,13 @@ const Profile = () => {
                 });
 
                 setVisibleModal(false);
-                setUploadFile(null);
                 loadProfile();
             }
         } catch (err) {
-            console.log(err);
+            handleApiError(err, form);
         }
     };
 
-    const handleChangeImage = async (e) => {
-        setLoading(true);
-        const uploaded = await uploadFileApi.uploadFile(e);
-        if (uploaded) setUploadFile(uploaded);
-        setLoading(false);
-    };
 
 
     return (
@@ -219,6 +208,7 @@ const Profile = () => {
                     footer={null}
                 >
                     <Form
+                        form={form}
                         initialValues={{
                             username: userData?.username,
                             email: userData?.email,
@@ -289,7 +279,7 @@ const Profile = () => {
 
 
                             <Form.Item label="Ảnh đại diện" name="image">
-                                <input type="file" accept="image/*" onChange={handleChangeImage} />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
 
                             <Button className="btn-save" htmlType="submit">

@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import React, { useState } from "react";
 import axiosClient from "../../apis/axiosClient";
 
@@ -31,7 +32,7 @@ const Contact = () => {
         message: "",
       });
     } catch (error) {
-      // Handle error notification
+      handleApiError(error);
     }
   };
 

@@ -1,3 +1,5 @@
+import { loginPathForCourt } from '../../../utils/courtNavigation';
+import { handleApiError } from '../../../apis/apiError';
 import {
     Breadcrumb, Button, Card, Carousel, Col, Form,
     Modal, Row,
@@ -14,31 +16,27 @@ import triangleTopRight from "../../../assets/icon/Triangle-Top-Right.svg";
 import { numberWithCommas } from "../../../utils/common";
 import bookingApi from "../../../apis/bookingApi";
 import productAPI from "../../../apis/productApi";
-import productTypeAPI from "../../../apis/productTypeApi";
 import orderAPI from "../../../apis/orderApi";
 
-import dayjs from 'dayjs';
 import moment from "moment";
-import userApi from "../../../apis/userApi";
 const { Option } = Select;
 const ProductDetail = () => {
+    const { id } = useParams();
+    return <CourtDetails key={id} id={id} />;
+};
+
+const CourtDetails = ({ id }) => {
     const [productDetail, setProductDetail] = useState([]);
     const [recommend, setRecommend] = useState([]);
     const [loading, setLoading] = useState(true);
     const [form] = Form.useForm();
-    let { id } = useParams();
     const history = useHistory();
     const handleReadMore = (id) => {
-        console.log(id);
         history.push("/product-detail/" + id);
-        window.location.reload();
     };
-    const [reviews, setProductReview] = useState([]);
-    const [reviewsCount, setProductReviewCount] = useState([]);
-    const [avgRating, setAvgRating] = useState(null);
-    const [bookingCourt, setBookingCourt] = useState([]);
-    const [userData, setUserData] = useState([]);
-    const [qr, setQR] = useState();
+    const [bookingCourt, setBookingCourt] = useState(null);
+    const [userData] = useState(() => localStorage.getItem('token')
+        ? JSON.parse(localStorage.getItem('user') || 'null') : null);
     // ===================== REVIEW STATE =====================
 const [reviewList, setReviewList] = useState([]);
 const [newRating, setNewRating] = useState(0);
@@ -55,44 +53,6 @@ const [serviceQuantity, setServiceQuantity] = useState(1);
 const [selectedService, setSelectedService] = useState(null);
 
 
-
-
-useEffect(() => {
-  if (!id) return; // đảm bảo id đã có
-//   const loadReviews = async () => {
-//     try {
-//       const res = await reviewApi.getReviewsByCourt(Number(id));
-//       console.log("API response:", res);
-//       setReviewList(res.data); // res.data là mảng review
-//     } catch (err) {
-//       console.log("Load review error:", err);
-//     }
-    
-//   };
-  const loadReviews = async () => {
-  try {
-    const res = await reviewApi.getReviewsByCourt(Number(id));
-    console.log("API response:", res); // thấy Array(2)
-
-    // In từng bình luận chi tiết
-    res.forEach((rv, index) => {
-      console.log(`Review ${index + 1}:`, rv);
-      console.log("Tên người đánh giá:", rv.user_name);
-      console.log("Nội dung:", rv.review_text);
-      console.log("Rating:", rv.rating);
-      console.log("Ngày:", rv.created_at);
-    });
-
-    setReviewList(res || []); // lưu luôn mảng để render
-  } catch (err) {
-    console.log("Load review error:", err);
-  }
-};
-
-
-  loadReviews();
-  
-}, [id]); // chạy khi id thay đổi
 
 
 // Gửi review
@@ -147,11 +107,7 @@ const handleSubmitReview = async () => {
         setReviewList(res || []);
         
     } catch (err) {
-        console.error(err);
-        notification.error({
-            message: "Lỗi",
-            description: editingReview ? "Không thể cập nhật đánh giá!" : "Không thể gửi đánh giá!"
-        });
+        handleApiError(err);
     }
 };
 
@@ -165,7 +121,7 @@ const handleDeleteReview = async (reviewId) => {
         const res = await reviewApi.getReviewsByCourt(Number(id));
         setReviewList(res || []);
     } catch (err) {
-        notification.error({ message: "Không thể xóa đánh giá" });
+        handleApiError(err);
     }
 };
 
@@ -183,7 +139,7 @@ const handleOrderService = async (service) => {
             message: "Thông báo",
             description: "Vui lòng đăng nhập để đặt dịch vụ!",
         });
-        return history.push("/login");
+        return history.push(loginPathForCourt(history.location.pathname));
     }
 
     try {
@@ -208,86 +164,49 @@ const handleOrderService = async (service) => {
         setSelectedService(null);
         setServiceQuantity(1);
     } catch (err) {
-        console.log(err);
-        notification.error({
-            message: "Lỗi",
-            description: "Không thể đặt dịch vụ!",
-        });
+        handleApiError(err);
     }
 };
 
 
 
-    const handleCategoryList = async () => {
-        try {
-            await bookingApi.getBookingByCourt(id).then(item => {
-                console.log(item);
-                setBookingCourt(item);
-            })
-
-            await courtsManagementApi.getCourtById(id).then((item) => {
-                setProductDetail(item);
-                setProductReview(item.reviews);
-                setProductReviewCount(item.reviewStats);
-                setAvgRating(item.avgRating);
-                console.log(((reviewsCount[4] || 0) / reviews.length) * 100);
-            });
-            await courtsManagementApi.getAllCourts().then((item) => {
-                setRecommend(item);
-            });
-            setLoading(false);
-
-        } catch (error) {
-            console.log('Failed to fetch event list:' + error);
-        };
-    }
-
     useEffect(() => {
-        (async () => {
+        let active = true;
+        const load = async (request, update) => {
             try {
-
-                await bookingApi.getBookingByCourt(id).then(async item => {
-                    console.log(item);
-                    setBookingCourt(item);
-
-
-                });
-
-                // Lấy thông tin user và role từ localStorage
-                const user = localStorage.getItem('user');
-                const parsedUser = user ? JSON.parse(user) : null;
-                setUserData(parsedUser);
-
-                await courtsManagementApi.getCourtById(id).then(async item => {
-                    const res = await userApi.getProfileByID(item.id_users); // Sử dụng await ở đây
-                    console.log(res);
-                    setQR(res?.image_qr);
-                    setProductDetail(item);
-                    setProductReview(item.reviews);
-                    setProductReviewCount(item.reviewStats);
-                    setAvgRating(item.avgRating);
-                    const safePercentage = reviews.length > 0 ? ((reviewsCount[4] || 0) / reviews.length) * 100 : 0;
-                    console.log(safePercentage);
-
-                    //dich vu
-                     
-                    // 👇 LẤY DỊCH VỤ CỦA CHỦ SÂN
-                    const services = await productAPI.getProductByUserId(item.id_users);
-                    setServiceList(services || []);
-
-                });
-                await courtsManagementApi.getAllCourts().then((item) => {
-                    setRecommend(item);
-                    
-                });
-
-                setLoading(false);
+                const data = await request;
+                if (active) update(data);
             } catch (error) {
-                console.log("Failed to fetch event detail:" + error);
+                if (active) handleApiError(error);
             }
-        })();
+        };
+
+        const loadDetails = async () => {
+            setLoading(true);
+            try {
+                const court = await courtsManagementApi.getCourtById(id);
+                if (!active) return;
+                setProductDetail(court);
+                if (Number(court.review_count) === 0) {
+                    setReviewList([]);
+                } else {
+                    load(reviewApi.getReviewsByCourt(Number(id)), setReviewList);
+                }
+                if (court.id_users) load(productAPI.getProductByUserId(court.id_users), setServiceList);
+                if (userData?.id) load(bookingApi.getBookingByCourt(id), setBookingCourt);
+            } catch (error) {
+                if (active) handleApiError(error);
+            } finally {
+                if (active) setLoading(false);
+            }
+        };
+        loadDetails();
+        load(courtsManagementApi.getAllCourts(), courts => setRecommend(
+            courts.filter(court => String(court.id) !== id && court.approval_status === 'approved')
+        ));
         window.scrollTo(0, 0);
-    }, []);
+        return () => { active = false; };
+    }, [id, userData]);
 
     const handleCancel = (type) => {
         if (type === "create") {
@@ -299,111 +218,37 @@ const handleOrderService = async (service) => {
 
 
     const handleOkUser = async (values) => {
-        const user = localStorage.getItem('user');
-        if (!user) {
-            return history.push("/login")
-        }
+        if (!userData?.id || !localStorage.getItem('token')) return history.push(loginPathForCourt(history.location.pathname));
         setLoading(true);
-        
         try {
-            const bookingDateTime = dayjs(values.booking_date);
-
-// Ghép ngày + giờ
-const startTime = bookingDateTime
-    .hour(dayjs(values.start_time).hour())
-    .minute(dayjs(values.start_time).minute());
-
-const endTime = bookingDateTime
-    .hour(dayjs(values.end_time).hour())
-    .minute(dayjs(values.end_time).minute());
-
-const basePrice = productDetail.price;
-const peakMultiplier = 1.25;
-
-// Mốc giờ cao điểm: 16:00
-const peakStart = startTime.clone().hour(16).minute(0);
-
-const totalMinutes = endTime.diff(startTime, 'minute');
-
-let normalMinutes = 0;
-let peakMinutes = 0;
-
-if (endTime.valueOf() <= peakStart.valueOf()) {
-    // Toàn bộ trước 16h
-    normalMinutes = totalMinutes;
-} 
-else if (startTime.valueOf() >= peakStart.valueOf()) {
-    // Toàn bộ sau 16h
-    peakMinutes = totalMinutes;
-} 
-else {
-    // Cắt tại 16h (ví dụ 15h–17h)
-    normalMinutes = peakStart.diff(startTime, 'minute');
-    peakMinutes = endTime.diff(peakStart, 'minute');
-}
-
-const normalAmount = (normalMinutes / 60) * basePrice;
-const peakAmount = (peakMinutes / 60) * basePrice * peakMultiplier;
-
-const totalAmount = normalAmount + peakAmount;
-
             const categoryList = {
-                "booking_date": bookingDateTime.format('YYYY-MM-DD'), // Lấy ngày tháng năm
-                "payment_method": values.payment_method,
-                "start_time": startTime.format('HH:mm'), // Lấy giờ và phút
-                "end_time": endTime.format('HH:mm'),
-                "user_id": userData.id,
-                "court_id": Number(id),
-                "total_amount": totalAmount
+                booking_date: values.booking_date.format('YYYY-MM-DD'),
+                payment_method: values.payment_method,
+                start_time: values.start_time.format('HH:mm'),
+                end_time: values.end_time.format('HH:mm'),
+                user_id: userData.id,
+                court_id: Number(id),
             };
-            setLoading(false);
-
-            return bookingApi.bookCourt(categoryList).then(response => {
-                if (response.message === "booking time wrong endtime and start") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Giờ bắt đầu phải sớm hơn giờ kết thúc',
-                    });
-                    return;
-                }
-                if (response.message === "Booking time conflicts with existing booking") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Đặt sân không được trùng',
-                    });
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Đặt sân thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Đặt sân thành công, hãy vào giỏ hàng để thanh toán',
-                    });
-                    setOpenModalCreate(false);
-
-                    handleCategoryList();
-                }
-
-            })
-
+            await bookingApi.bookCourt(categoryList);
+            form.resetFields();
+            notification.success({
+                message: "Thông báo",
+                description: "Đặt sân thành công, hãy vào giỏ hàng để thanh toán",
+            });
+            setOpenModalCreate(false);
+            setProductDetail(prev => ({ ...prev, booking_count: Number(prev.booking_count || 0) + 1 }));
+            bookingApi.getBookingByCourt(id).then(setBookingCourt).catch(error => handleApiError(error));
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
-    
 
     const [openModalCreate, setOpenModalCreate] = useState(false);
 
     const showModal = () => {
+        if (!userData?.id) return history.push(loginPathForCourt(history.location.pathname));
         setOpenModalCreate(true);
     };
 
@@ -417,7 +262,7 @@ const totalAmount = normalAmount + peakAmount;
 
     return (
         <div>
-            <Spin spinning={false}>
+            <Spin spinning={loading && !productDetail.id}>
                 <Card className="container_details">
                     <div className="product_detail">
                         <div style={{ marginLeft: 5, marginBottom: 10 }}>
@@ -426,7 +271,7 @@ const totalAmount = normalAmount + peakAmount;
                                     {/* <HomeOutlined /> */}
                                     <span>Trang chủ</span>
                                 </Breadcrumb.Item>
-                                <Breadcrumb.Item href="http://localhost:3500/product-list/643cd88879b4192efedda4e6">
+                                <Breadcrumb.Item href={"/product-list/" + (productDetail.id_areas || 1)}>
                                     {/* <AuditOutlined /> */}
                                     <span>sân thể thao</span>
                                 </Breadcrumb.Item>
@@ -471,7 +316,7 @@ const totalAmount = normalAmount + peakAmount;
                                         {Number(productDetail?.price)?.toLocaleString("vi", {
                                             style: "currency",
                                             currency: "VND",
-                                        })}đ/giờ
+                                        })}/giờ
                                     </div>
                                          <hr />
                         <div className="describe">
@@ -577,7 +422,9 @@ const totalAmount = normalAmount + peakAmount;
                         <hr />
                         <div className="title_total" style={{ fontSize: 20, marginTop: 10, marginBottom: 10, fontWeight: 'bold' }}>
                             Lịch sân đã đặt:
-                        </div>                        <Calendar
+                        </div>
+                        {!userData?.id ? <p>Đăng nhập để xem lịch đặt sân.</p> : bookingCourt && (
+                        <Calendar
                             dateCellRender={(date) => {
                                 const dateEvents = bookingCourt.filter((booking) => moment(booking.booking_date).isSame(date, 'day'));
                                 return (
@@ -593,6 +440,7 @@ const totalAmount = normalAmount + peakAmount;
                                 );
                             }}
                         />
+                        )}
 
 
 
@@ -766,7 +614,6 @@ const totalAmount = normalAmount + peakAmount;
                             form
                                 .validateFields()
                                 .then((values) => {
-                                    form.resetFields();
                                     handleOkUser(values);
                                 })
                                 .catch((info) => {
@@ -774,6 +621,7 @@ const totalAmount = normalAmount + peakAmount;
                                 });
                         }}
                         onCancel={() => handleCancel("create")}
+                        confirmLoading={loading}
                         okText="Hoàn thành"
                         cancelText="Hủy"
                         width={600}
@@ -837,7 +685,7 @@ const totalAmount = normalAmount + peakAmount;
                                             const currentMinute = currentTime.getMinutes();
 
                                             // Nếu giờ được chọn là giờ hiện tại, chỉ chặn các phút nhỏ hơn phút hiện tại
-                                            if (selectedHour === currentHour) {
+                                            if (form.getFieldValue('booking_date')?.isSame(moment(), 'day') && selectedHour === currentHour) {
                                                 const disabledMinutes = [];
                                                 for (let i = 0; i < currentMinute; i++) {
                                                     disabledMinutes.push(i);
@@ -889,7 +737,7 @@ const totalAmount = normalAmount + peakAmount;
         const currentHour = currentTime.getHours();
         const currentMinute = currentTime.getMinutes();
 
-        if (selectedHour === currentHour) {
+        if (form.getFieldValue('booking_date')?.isSame(moment(), 'day') && selectedHour === currentHour) {
             const disabledMinutes = [];
             for (let i = 0; i < currentMinute; i++) {
                 disabledMinutes.push(i);
@@ -913,17 +761,7 @@ const totalAmount = normalAmount + peakAmount;
                                     </Select>
                                 </Form.Item>
 
-                                {/* <Form.Item
-                                    name="image_qr"
-                                    label="Ảnh QR thanh toán"
-                                    style={{ marginBottom: 10 }}
-                                >
-                                    {qr ? (
-                                        <img src={qr} alt="QR Code" style={{ maxWidth: '100%', height: 'auto' }} />
-                                    ) : (
-                                        <span>Ảnh QR không có sẵn</span>
-                                    )}
-                                </Form.Item> */}
+
 
 
                             </Spin>

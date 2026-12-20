@@ -1,5 +1,8 @@
 package com.goalguard.backend.service.impl.auth;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.CommonError;
+import com.goalguard.backend.exception.error.UserError;
 import com.goalguard.backend.auth.AccountPrincipal;
 import com.goalguard.backend.auth.AppRole;
 import com.goalguard.backend.auth.LegacyToken;
@@ -30,7 +33,7 @@ class UserServiceImpl implements UserService {
     @Override
     public AccountResponse listUsers(long page, int limit) {
         if (page < 1 || limit < 1 || page - 1 > Long.MAX_VALUE / limit) {
-            return AccountResponse.message(400, "Invalid pagination");
+            throw new AppException(CommonError.INVALID_PAGE_REQUEST);
         }
         long offset = (page - 1) * limit;
         return AccountResponse.withBody(200, views(users.page(offset, limit)));
@@ -46,7 +49,7 @@ class UserServiceImpl implements UserService {
         return users.findById(claims.userId())
             .map(AccountMapper::toUserResponse)
             .map(user -> AccountResponse.withBody(200, new UserProfileResponse(user, claims.issuedAt(), claims.expiration())))
-            .orElseGet(UserServiceImpl::notFound);
+            .orElseThrow(() -> new AppException(UserError.USER_NOT_FOUND));
     }
 
     @Override
@@ -54,24 +57,24 @@ class UserServiceImpl implements UserService {
         return users.findById(id)
             .map(AccountMapper::toUserResponse)
             .map(user -> AccountResponse.withBody(200, user))
-            .orElseGet(UserServiceImpl::notFound);
+            .orElseThrow(() -> new AppException(UserError.USER_NOT_FOUND));
     }
 
     @Override
     public AccountResponse create(CreateUserRequest request) {
         if (AppRole.fromCode(request.role()).isEmpty()) {
-            return AccountResponse.message(400, "Invalid account role");
+            throw new AppException(UserError.INVALID_ROLE);
         }
         String email = request.email();
         String phone = request.phone();
         if (email == null || email.isBlank() || request.password() == null) {
-            return AccountResponse.message(400, "Email and password are required");
+            throw new AppException(CommonError.INVALID_INPUT);
         }
         if (users.existsByEmail(email)) {
-            return AccountResponse.text(200, "User with this email already exists");
+            throw new AppException(UserError.EMAIL_EXISTED);
         }
         if (phone != null && users.existsByPhone(phone)) {
-            return AccountResponse.text(200, "User with this phone number already exists");
+            throw new AppException(UserError.PHONE_EXISTED);
         }
         try {
             var user = users.saveAndFlush(new UserEntity(email, phone, request.username(),
@@ -81,54 +84,57 @@ class UserServiceImpl implements UserService {
                 new CreatedUserResponse(user.getId(), user.getEmail(), user.getPhone(), user.getUsername(), user.getRole(), user.getStatus(),
                     user.getAge(), user.getGender()));
         } catch (DataIntegrityViolationException exception) {
-            if (AccountConstraint.isDuplicateKey(exception)) {
-                return AccountResponse.text(200, "User with this email already exists");
-            }
-            throw exception;
+            throw AccountConstraint.translate(exception);
         }
     }
 
     @Override
     public AccountResponse update(long id, UpdateUserRequest request) {
         if (AppRole.fromCode(request.role()).isEmpty()) {
-            return AccountResponse.message(400, "Invalid account role");
+            throw new AppException(UserError.INVALID_ROLE);
         }
         String email = request.email();
         if (email == null || email.isBlank()) {
-            return AccountResponse.message(400, "Email is required");
+            throw new AppException(CommonError.INVALID_INPUT);
         }
         if (users.existsByEmailAndIdNot(email, id)) {
-            return AccountResponse.message(400, "Email already exists");
+            throw new AppException(UserError.EMAIL_EXISTED);
         }
         String password = request.password();
         String hash = password == null || password.isEmpty() ? null : PasswordReset.PASSWORDS.encode(password);
         try {
             int updated = users.replace(id, request.username(), email, hash, request.role(), request.phone(),
                 request.status(), request.imageQr(), request.age(), request.gender());
-            return updated == 0 ? notFound() : AccountResponse.text(200, "Update success");
+            if (updated == 0) {
+                throw new AppException(UserError.USER_NOT_FOUND);
+            }
+            return AccountResponse.text(200, "Update success");
         } catch (DataIntegrityViolationException exception) {
-            return duplicateEmailOrRethrow(exception);
+            throw AccountConstraint.translate(exception);
         }
     }
 
     @Override
     public AccountResponse updateProfile(long id, ProfileUpdateRequest request, AccountPrincipal actor) {
         if ((request.status() != null || request.role() != null) && !actor.isAdmin()) {
-            return AccountResponse.message(403, "Only an administrator can change role or status");
+            throw new AppException(CommonError.FORBIDDEN);
         }
         if (request.role() != null && AppRole.fromCode(request.role()).isEmpty()) {
-            return AccountResponse.message(400, "Invalid account role");
+            throw new AppException(UserError.INVALID_ROLE);
         }
         if (!request.hasChanges()) {
-            return AccountResponse.message(400, "No fields to update");
+            throw new AppException(CommonError.INVALID_INPUT);
         }
         try {
             int updated = users.changeProfile(id, request.username(), request.email(), request.phone(),
                 request.status(), request.imageQr(), request.image(), request.role(), request.hasAge(), request.age(),
                 request.gender());
-            return updated == 0 ? notFound() : AccountResponse.text(200, "Profile updated successfully");
+            if (updated == 0) {
+                throw new AppException(UserError.USER_NOT_FOUND);
+            }
+            return AccountResponse.text(200, "Profile updated successfully");
         } catch (DataIntegrityViolationException exception) {
-            return duplicateEmailOrRethrow(exception);
+            throw AccountConstraint.translate(exception);
         }
     }
 
@@ -136,40 +142,31 @@ class UserServiceImpl implements UserService {
     public AccountResponse changePassword(long id, ChangePasswordRequest request) {
         var found = users.findById(id);
         if (found.isEmpty()) {
-            return AccountResponse.message(200, "User not found");
+            throw new AppException(UserError.USER_NOT_FOUND);
         }
         String currentHash = found.get().getPassword();
         if (request.currentPassword() == null || !PasswordReset.PASSWORDS.matches(request.currentPassword(), currentHash)) {
-            return AccountResponse.message(200, "Current password is incorrect");
+            throw new AppException(UserError.INCORRECT_OLD_PASSWORD);
         }
         if (request.newPassword() == null) {
-            return AccountResponse.message(400, "New password is required");
+            throw new AppException(CommonError.INVALID_INPUT);
         }
         int changed = users.changePassword(id, currentHash, PasswordReset.PASSWORDS.encode(request.newPassword()));
-        return changed == 0
-            ? AccountResponse.message(200, "Current password is incorrect")
-            : AccountResponse.text(200, "Password changed successfully");
+        if (changed == 0) {
+            throw new AppException(UserError.INCORRECT_OLD_PASSWORD);
+        }
+        return AccountResponse.text(200, "Password changed successfully");
     }
 
     @Override
     public AccountResponse delete(long id) {
-        return users.deleteUser(id) == 0
-            ? AccountResponse.text(404, "User not found")
-            : AccountResponse.text(200, "Delete success");
+        if (users.deleteUser(id) == 0) {
+            throw new AppException(UserError.USER_NOT_FOUND);
+        }
+        return AccountResponse.text(200, "Delete success");
     }
 
     private static AccountDataResponse<List<UserResponse>> views(List<UserEntity> entities) {
         return new AccountDataResponse<>(entities.stream().map(AccountMapper::toUserResponse).toList());
-    }
-
-    private static AccountResponse notFound() {
-        return AccountResponse.message(404, "User not found");
-    }
-
-    private static AccountResponse duplicateEmailOrRethrow(DataIntegrityViolationException exception) {
-        if (AccountConstraint.isDuplicateKey(exception)) {
-            return AccountResponse.message(400, "Email already exists");
-        }
-        throw exception;
     }
 }

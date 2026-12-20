@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.goalguard.backend.auth.LegacyToken;
+import com.goalguard.backend.exception.GlobalExceptionHandler;
+import com.goalguard.backend.exception.mapper.ValidationErrorMapper;
 import com.goalguard.backend.dto.response.chat.ChatResponses.ChatReply;
 import com.goalguard.backend.dto.response.chat.ChatResponses.ChatTurn;
 import com.goalguard.backend.dto.response.chat.ChatResponses.CourtRecommendation;
@@ -30,7 +32,8 @@ class ChatControllerTest {
 
     @BeforeEach
     void configureController() {
-        mvc = MockMvcBuilders.standaloneSetup(new ChatController(chat, tokens)).build();
+        mvc = MockMvcBuilders.standaloneSetup(new ChatController(chat, tokens))
+            .setControllerAdvice(new GlobalExceptionHandler(new ValidationErrorMapper())).build();
     }
 
     @Test
@@ -39,7 +42,7 @@ class ChatControllerTest {
         mvc.perform(get("/api/chatbot/user-insight").param("userId", "42")
                 .header(HttpHeaders.AUTHORIZATION, "owner-token"))
             .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.status").value(false));
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         verifyNoInteractions(chat);
     }
 
@@ -100,7 +103,7 @@ class ChatControllerTest {
     void anonymousUserCannotViewCacheStats() throws Exception {
         mvc.perform(get("/api/chatbot/cache-stats"))
             .andExpect(status().isUnauthorized())
-            .andExpect(jsonPath("$.data.requireLogin").value(true));
+            .andExpect(jsonPath("$.result.requireLogin").value(true));
         verifyNoInteractions(chat);
     }
 }

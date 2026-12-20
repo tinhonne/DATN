@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -54,28 +55,15 @@ const OrderList = () => {
                 "description": values.description,
                 "slug": values.slug
             }
-            await axiosClient.post("/category", categoryList).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo danh mục thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo danh mục thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-            setLoading(false);
-
+            await axiosClient.post("/category", categoryList);
+            notification.success({ message: 'Thông báo', description: 'Tạo danh mục thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -86,28 +74,15 @@ const OrderList = () => {
             const categoryList = {
                 "status": values.status
             }
-            await axiosClient.put("/booking/" + id + "/update-status/", categoryList).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Cập nhật thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Cập nhật thành công',
-                    });
-                    setOpenModalUpdate(false);
-                    handleCategoryList();
-                }
-            })
-            setLoading(false);
-
+            await axiosClient.put("/booking/" + id + "/update-status/", categoryList);
+            notification.success({ message: 'Thông báo', description: 'Cập nhật thành công' });
+            form2.resetFields();
+            setOpenModalUpdate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -402,7 +377,6 @@ const OrderList = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -476,7 +450,6 @@ const OrderList = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateOrder(values);
                             })
                             .catch((info) => {

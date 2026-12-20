@@ -1,5 +1,7 @@
 package com.goalguard.backend.payment;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.PaymentError;
 import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.payment.VnPayService.InvalidPaymentRequest;
 import com.goalguard.backend.payment.VnPayService.Result;
@@ -101,10 +103,10 @@ class VnPayController {
         try {
             return ResponseEntity.ok(Map.of("paymentUrl", service.createPayment(target, id, amount, ip)));
         } catch (InvalidPaymentRequest ex) {
-            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+            throw new AppException(PaymentError.INVALID_PAYMENT);
         } catch (RuntimeException ex) {
             LOG.error("Cannot create VNPay payment", ex);
-            return ResponseEntity.internalServerError().body(Map.of("message", "Create payment failed"));
+            throw new AppException(PaymentError.PAYMENT_UNAVAILABLE);
         }
     }
 

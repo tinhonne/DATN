@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -26,7 +27,7 @@ import React, { useEffect, useState } from 'react';
 import areaManagementApi from '../../../apis/areaManagementApi';
 import productTypeApi from '../../../apis/productTypeApi';
 import productApi from "../../../apis/productApi";
-import uploadFileApi from '../../../apis/uploadFileApi';
+import ImageUpload from '../../../components/ImageUpload';
 import userApi from '../../../apis/userApi';
 import "./productManagement.css";
 
@@ -42,7 +43,6 @@ const ProductManagement = () => {
     const [form] = Form.useForm();
     const [form2] = Form.useForm();
     const [id, setId] = useState();
-    const [file, setUploadFile] = useState();
 
     const showModal = () => {
         setOpenModalCreate(true);
@@ -56,41 +56,20 @@ const ProductManagement = () => {
                 "price": values.price,
                 "quantity": values.quantity,
                 "id_product_type": values.id_product_type,
-                "image": file,
+                "image": values.image,
                 "id_users": userData.id,
                 "itemStatus": "new",
                 "status": "active"
             };
-            return productApi.addProduct(categoryList).then(response => {
-                if (response.message === "Tên dịch vụ đã tồn tại") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên dịch vụ không được trùng',
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo dịch vụ thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo dịch vụ thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-
+            await productApi.addProduct(categoryList);
+            notification.success({ message: 'Thông báo', description: 'Tạo dịch vụ thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -102,43 +81,20 @@ const ProductManagement = () => {
                 "price": values.price,
                 "quantity": values.quantity,
                 "id_product_type": values.id_product_type,
-                "image": file,
+                "image": values.image,
                 "id_users": userData.id,
                 "itemStatus": "new",
                 "status": "active"
             };
-            return productApi.updateProduct(categoryList, id).then(response => {
-                if (response.message === "Tên dịch vụ đã tồn tại") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên dịch vụ không được trùng',
-                    });
-                    setLoading(false);
-                    return;
-                }
-
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa dịch vụ thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa dịch vụ thành công',
-                    });
-                    setUploadFile();
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-
+            await productApi.updateProduct(categoryList, id);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa dịch vụ thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -168,41 +124,13 @@ const ProductManagement = () => {
     const handleDeleteCategory = async (id) => {
         setLoading(true);
         try {
-            await productApi.deleteProduct(id).then(response => {
-                if (response.message === "Cannot delete the asset because it is referenced in another process or event.") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            "Không thể xóa dịch vụ vì nó đã được sử dụng trong một dịch vụ hoặc quá trình khác.",
-
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa dịch vụ thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa dịch vụ thành công',
-
-                    });
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            await productApi.deleteProduct(id);
+            notification.success({ message: 'Thông báo', description: 'Xóa dịch vụ thành công' });
+            handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            handleApiError(error);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -328,14 +256,6 @@ const ProductManagement = () => {
 
 
 
-    const handleChangeImage = async (e) => {
-        setLoading(true);
-        const response = await uploadFileApi.uploadFile(e);
-        if (response) {
-            setUploadFile(response);
-        }
-        setLoading(false);
-    }
 
 
     const [userData, setUserData] = useState([]);
@@ -435,7 +355,6 @@ const ProductManagement = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -536,13 +455,7 @@ const ProductManagement = () => {
                                 ]}
                                 style={{ marginBottom: 10 }}
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="image"
-                                    name="image"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
                         </Spin>
                     </Form>
@@ -557,7 +470,6 @@ const ProductManagement = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {
@@ -652,13 +564,7 @@ const ProductManagement = () => {
                                 label="Chọn ảnh"
                                 style={{ marginBottom: 10 }}
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="image"
-                                    name="image"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
                         </Spin>
                     </Form>

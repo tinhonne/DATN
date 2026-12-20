@@ -1,5 +1,9 @@
 package com.goalguard.backend.service.impl.auth;
 
+import com.goalguard.backend.exception.AppException;
+import com.goalguard.backend.exception.error.AuthenticationError;
+import com.goalguard.backend.exception.error.CommonError;
+import com.goalguard.backend.exception.error.UserError;
 import com.goalguard.backend.auth.AppRole;
 import com.goalguard.backend.service.auth.AuthService;
 import com.goalguard.backend.dto.request.auth.RegisterRequest;
@@ -47,10 +51,10 @@ class AuthServiceImpl implements AuthService {
         AppRole accountRole = AppRole.fromCode(role).orElse(null);
         if (request.email() == null || request.password() == null
             || (accountRole != AppRole.CLIENT && accountRole != AppRole.SELLER)) {
-            return AccountResponse.text(400, "Register fails");
+            throw new AppException(CommonError.INVALID_INPUT);
         }
         if (users.existsByEmail(request.email())) {
-            return AccountResponse.text(200, "Email is exist");
+            throw new AppException(UserError.EMAIL_EXISTED);
         }
         try {
             UserEntity user = users.saveAndFlush(new UserEntity(request.email(), request.phone(), request.username(),
@@ -58,11 +62,7 @@ class AuthServiceImpl implements AuthService {
             return AccountResponse.withBody(200,
                 new RegisteredUserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getPhone(), user.getRole(), user.getStatus()));
         } catch (DataAccessException exception) {
-            if (AccountConstraint.isDuplicateKey(exception)) {
-                return AccountResponse.text(200, "Email is exist");
-            }
-            LOG.warn("User registration failed");
-            return AccountResponse.text(500, "Register fails");
+            throw AccountConstraint.translate(exception);
         }
     }
 
@@ -70,11 +70,11 @@ class AuthServiceImpl implements AuthService {
     public AccountResponse login(LoginRequest request) {
         var found = findByEmail(request.email());
         if (found.isEmpty()) {
-            return status(200, "Unregistered account!", false);
+            throw new AppException(AuthenticationError.INVALID_CREDENTIALS);
         }
         UserEntity account = found.get();
         if (request.password() == null || !PasswordReset.PASSWORDS.matches(request.password(), account.getPassword())) {
-            return status(400, "Wrong password!", false);
+            throw new AppException(AuthenticationError.INVALID_CREDENTIALS);
         }
         UserResponse user = AccountMapper.toUserResponse(account);
         String token = tokens.issue(user);
@@ -83,18 +83,15 @@ class AuthServiceImpl implements AuthService {
 
     @Override
     public AccountResponse forgotPassword(ForgotPasswordRequest request) {
-        var found = findByEmail(request.email());
-        if (found.isEmpty()) {
-            return status(400, "Unregistered account!", false);
-        }
-        UserEntity user = found.get();
+        UserEntity user = findByEmail(request.email())
+            .orElseThrow(() -> new AppException(UserError.USER_NOT_FOUND));
         String token = passwordReset.createToken(user.getId());
         try {
             mail.resetLink(user.getEmail(), user.getRole(), token);
         } catch (MailException | IllegalStateException exception) {
             LOG.warn("Password reset email could not be sent");
             passwordReset.removeToken(token);
-            return status(500, "Failed to send reset email!", false);
+            throw new AppException(AuthenticationError.RESET_EMAIL_FAILED);
         }
         return status(200, "Reset email sent!", true);
     }
@@ -103,7 +100,7 @@ class AuthServiceImpl implements AuthService {
     public AccountResponse resetPassword(ResetPasswordRequest request) {
         if (request.token() == null || request.newPassword() == null
             || !passwordReset.consumeToken(request.token(), request.newPassword())) {
-            return status(400, "Invalid or expired token!", false);
+            throw new AppException(AuthenticationError.INVALID_RESET_TOKEN);
         }
         return status(200, "Password reset successful!", true);
     }

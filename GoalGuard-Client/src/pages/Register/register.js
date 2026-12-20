@@ -1,3 +1,5 @@
+import { courtQuery } from '../../utils/courtNavigation';
+import { handleApiError } from '../../apis/apiError';
 import React, { useState, useEffect } from "react";
 import "./register.css";
 import { DatePicker, Input } from 'antd';
@@ -9,9 +11,11 @@ import axiosClient from "../../apis/axiosClient";
 const { Search } = Input;
 
 const RegisterCustomer = () => {
+    const [form] = Form.useForm();
 
     const [delivery, setDelivery] = useState([]);
     let history = useHistory();
+    const loginPath = '/login' + courtQuery(history.location.search);
 
     const onFinish = async (values) => {
         var today = new Date();
@@ -29,36 +33,16 @@ const RegisterCustomer = () => {
                 "role": "isClient",
                 "status": "noactive"
             }
-            await axiosClient.post("http://localhost:3100/api/auth/register", formatData)
-                .then(response => {
-                    console.log(response);
-                    if (response === "Email is exist") {
-                        return notification["error"]({
-                            message: "Thông báo",
-                            description: "Email đã tồn tại",
-
-                        });
-                    }
-                    if (response === undefined) {
-                        notification["error"]({
-                            message: "Thông báo",
-                            description: "Đăng ký thất bại",
-
-                        });
-                    }
-                    else {
-                        notification["success"]({
-                            message: "Thông báo",
-                            description: "Đăng kí thành công",
-                        });
-                        setTimeout(function () {
-                            history.push("/login");
-                        }, 1000);
-                    }
-                }
-                );
+            const account = await axiosClient.post("/auth/register", formatData);
+            notification.success({
+                message: "Đăng ký thành công",
+                description: account.status === "noactive"
+                    ? "Bạn có thể đăng nhập sau khi tài khoản được kích hoạt."
+                    : undefined,
+            });
+            history.replace(loginPath);
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
         }
     }
     return (
@@ -67,6 +51,7 @@ const RegisterCustomer = () => {
                 <div id="wrapper">
                     <Card id="dialog" bordered={false} >
                         <Form
+                            form={form}
                             style={{ width: 400, marginBottom: 8 }}
                             name="normal_login"
                             className="loginform"
@@ -155,7 +140,7 @@ const RegisterCustomer = () => {
                                 </Button>
                             </Form.Item>
                             <div className="link-login">
-                                Đã có tài khoản? <Link className="link" to="/login">Đăng nhập</Link>
+                                Đã có tài khoản? <Link className="link" to={loginPath}>Đăng nhập</Link>
                             </div>
                         </Form>
                     </Card>

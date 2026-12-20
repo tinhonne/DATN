@@ -1,3 +1,4 @@
+import { handleApiError } from '../../apis/apiError';
 import {
   EditOutlined,
   HomeOutlined,
@@ -44,8 +45,7 @@ const fetchOrders = async () => {
     
     setOrders(dataArray);
   } catch (err) {
-    console.error("Fetch error:", err);
-    notification.error({ message: "Không thể tải danh sách đơn hàng" });
+      handleApiError(err);
   } finally {
     setLoading(false); // QUAN TRỌNG: Tắt loading bất kể thành công hay thất bại
   }
@@ -70,9 +70,7 @@ const fetchOrders = async () => {
       setOpenModalUpdate(false);
       fetchOrders();
     } catch (err) {
-      notification.error({
-        message: "Cập nhật thất bại",
-      });
+        handleApiError(err, form);
     }
   };
 
@@ -163,11 +161,11 @@ const fetchOrders = async () => {
         title="Cập nhật trạng thái"
         open={openModalUpdate}
         onOk={() => {
-          form.validateFields().then(handleUpdateStatus);
+          form.submit();
         }}
         onCancel={() => setOpenModalUpdate(false)}
       >
-        <Form form={form} layout="vertical">
+        <Form form={form} layout="vertical" onFinish={handleUpdateStatus}>
           <Form.Item
             name="status"
             label="Trạng thái"

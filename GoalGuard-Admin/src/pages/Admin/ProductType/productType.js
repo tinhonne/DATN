@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -48,73 +49,30 @@ const ProductType = () => {
     const handleOkUser = async (values) => {
         setLoading(true);
         try {
-            return productTypeApi.addProductType(values.name, values.status,).then(response => {
-                if (response.message == "Loại hàng hóa đã tồn tại") {
-                    setLoading(false);
-                    return notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên loại dịch vụ đã tồn tại.',
-
-                    });
-                }
-
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo loại dịch vụ thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo loại dịch vụ thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-
+            await productTypeApi.addProductType(values.name, values.status);
+            notification.success({ message: 'Thông báo', description: 'Tạo loại dịch vụ thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
     const handleUpdateCategory = async (values) => {
         setLoading(true);
         try {
-            return productTypeApi.updateProductType(id, values.name, values.status).then(response => {
-                if (response.message == "Loại hàng hóa đã tồn tại") {
-                    setLoading(false);
-                    return notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên loại loại dịch vụ đã tồn tại.',
-
-                    });
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa loại dịch vụ thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa loại dịch vụ thành công',
-                    });
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-
+            await productTypeApi.updateProductType(id, values.name, values.status);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa loại dịch vụ thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -142,41 +100,13 @@ const ProductType = () => {
     const handleDeleteCategory = async (id) => {
         setLoading(true);
         try {
-            await productTypeApi.deleteProductType(id).then(response => {
-                if (response.message === "Cannot delete the asset because it is referenced in another process or event.") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            "Không thể xóa vì nó đã được sử dụng trong một sự kiện hoặc quá trình khác.",
-
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa loại dịch vụ loại dịch vụ thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa loại dịch vụ loại dịch vụ thành công',
-
-                    });
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            await productTypeApi.deleteProductType(id);
+            notification.success({ message: 'Thông báo', description: 'Xóa loại dịch vụ loại dịch vụ thành công' });
+            handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            handleApiError(error);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -344,7 +274,6 @@ const ProductType = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -407,7 +336,6 @@ const ProductType = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {

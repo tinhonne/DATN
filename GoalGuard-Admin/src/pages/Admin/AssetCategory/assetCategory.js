@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -48,73 +49,30 @@ const AssetCategory = () => {
     const handleOkUser = async (values) => {
         setLoading(true);
         try {
-            return fieldtypesApi.addFieldType(values.type, values.status,).then(response => {
-                if (response.message == "Loại sân đã tồn tại") {
-                    setLoading(false);
-                    return notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên loại sân đã tồn tại.',
-
-                    });
-                }
-
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo loại sân thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo loại sân thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-
+            await fieldtypesApi.addFieldType(values.type, values.status);
+            notification.success({ message: 'Thông báo', description: 'Tạo loại sân thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
     const handleUpdateCategory = async (values) => {
         setLoading(true);
         try {
-            return fieldtypesApi.updateFieldType(id, values.type, values.status).then(response => {
-                if (response.message == "Loại sân đã tồn tại") {
-                    setLoading(false);
-                    return notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên loại loại sân đã tồn tại.',
-
-                    });
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa loại sân thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa loại sân thành công',
-                    });
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-
+            await fieldtypesApi.updateFieldType(id, values.type, values.status);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa loại sân thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -142,41 +100,13 @@ const AssetCategory = () => {
     const handleDeleteCategory = async (id) => {
         setLoading(true);
         try {
-            await fieldtypesApi.deleteFieldType(id).then(response => {
-                if (response.message === "Không thể xóa loại sân này vì đã có sân liên kết đến nó.") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            "Không thể xóa loại sân này vì đã có sân liên kết đến nó.",
-
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa loại sân loại sân thất bại',
-
-                    });
-                    setLoading(false);
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Xóa loại sân loại sân thành công',
-
-                    });
-                    handleCategoryList();
-                    setLoading(false);
-                }
-            }
-            );
-
+            await fieldtypesApi.deleteFieldType(id);
+            notification.success({ message: 'Thông báo', description: 'Xóa loại sân loại sân thành công' });
+            handleCategoryList();
         } catch (error) {
-            console.log('Failed to fetch event list:' + error);
+            handleApiError(error);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -342,7 +272,6 @@ const AssetCategory = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -414,7 +343,6 @@ const AssetCategory = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {

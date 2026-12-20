@@ -1,3 +1,4 @@
+import { handleApiError } from '../../../apis/apiError';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -29,7 +30,7 @@ import React, { useEffect, useState } from 'react';
 import courtsManagementApi from "../../../apis/courtsManagementApi";
 import "./assetManagement.css";
 import fieldtypesApi from '../../../apis/fieldtypesApi';
-import uploadFileApi from '../../../apis/uploadFileApi';
+import ImageUpload from '../../../components/ImageUpload';
 import userApi from '../../../apis/userApi';
 import { useHistory, useParams } from "react-router-dom";
 import areaManagementApi from '../../../apis/areaManagementApi';
@@ -46,7 +47,6 @@ const AssetManagement = () => {
     const [form] = Form.useForm();
     const [form2] = Form.useForm();
     const [id, setId] = useState();
-    const [file, setUploadFile] = useState();
 
     const showModal = () => {
         setOpenModalCreate(true);
@@ -62,40 +62,19 @@ const AssetManagement = () => {
                 "location": values.location,
                 "id_field_types": values.id_field_types,
                 "id_areas": values.id_areas,
-                "image": file,
+                "image": values.image,
                 "id_users": userData.id,
                 "status": values.status
             };
-            return courtsManagementApi.addCourt(categoryList).then(response => {
-                if (response.message === "Tên sân đã tồn tại") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên sân không được trùng',
-                    });
-                    setLoading(false);
-                    return;
-                }
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo sân thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tạo sân thành công',
-                    });
-                    setOpenModalCreate(false);
-                    handleCategoryList();
-                }
-            })
-
+            await courtsManagementApi.addCourt(categoryList);
+            notification.success({ message: 'Thông báo', description: 'Tạo sân thành công' });
+            form.resetFields();
+            setOpenModalCreate(false);
+            handleCategoryList();
         } catch (error) {
-            throw error;
+            handleApiError(error, form);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -109,42 +88,19 @@ const AssetManagement = () => {
                 "location": values.location,
                 "id_field_types": values.id_field_types,
                 "id_areas": values.id_areas,
-                "image": file,
+                "image": values.image,
                 "id_users": userData.id,
                 "status": values.status
             };
-            return courtsManagementApi.updateCourt(categoryList, id).then(response => {
-                if (response.message === "Tên sân đã tồn tại") {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Tên sân không được trùng',
-                    });
-                    setLoading(false);
-                    return;
-                }
-
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa sân thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Chỉnh sửa sân thành công',
-                    });
-                    setUploadFile();
-                    handleCategoryList();
-                    setOpenModalUpdate(false);
-                }
-            })
-
+            await courtsManagementApi.updateCourt(categoryList, id);
+            notification.success({ message: 'Thông báo', description: 'Chỉnh sửa sân thành công' });
+            form2.resetFields();
+            handleCategoryList();
+            setOpenModalUpdate(false);
         } catch (error) {
-            throw error;
+            handleApiError(error, form2);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -214,7 +170,7 @@ const AssetManagement = () => {
             await handleCategoryList();
         } catch (error) {
             const response = error.response;
-            const details = response?.data;
+            const details = response?.data?.result ?? response?.data;
             if (response?.status === 409 && details?.upcomingBookings > 0) {
                 Modal.confirm({
                     title: 'Sân còn lịch chưa kết thúc',
@@ -232,7 +188,7 @@ const AssetManagement = () => {
                     onOk: () => handleDeleteCategory(id, details.upcomingBookings, details.paidBookings)
                 });
             } else {
-                notification.error({ message: details?.message || 'Không thể xóa sân' });
+                handleApiError(error);
             }
         } finally {
             setLoading(false);
@@ -472,14 +428,6 @@ const AssetManagement = () => {
 
 
 
-    const handleChangeImage = async (e) => {
-        setLoading(true);
-        const response = await uploadFileApi.uploadFile(e);
-        if (response) {
-            setUploadFile(response);
-        }
-        setLoading(false);
-    }
 
 
     const [userData, setUserData] = useState([]);
@@ -593,7 +541,6 @@ const AssetManagement = () => {
                         form
                             .validateFields()
                             .then((values) => {
-                                form.resetFields();
                                 handleOkUser(values);
                             })
                             .catch((info) => {
@@ -731,13 +678,7 @@ const AssetManagement = () => {
                                 ]}
                                 style={{ marginBottom: 10 }}
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="image"
-                                    name="image"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
                         </Spin>
                     </Form>
@@ -752,7 +693,6 @@ const AssetManagement = () => {
                         form2
                             .validateFields()
                             .then((values) => {
-                                form2.resetFields();
                                 handleUpdateCategory(values);
                             })
                             .catch((info) => {
@@ -884,13 +824,7 @@ const AssetManagement = () => {
                                 label="Chọn ảnh"
                                 style={{ marginBottom: 10 }}
                             >
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleChangeImage}
-                                    id="image"
-                                    name="image"
-                                />
+                                <ImageUpload setLoading={setLoading} />
                             </Form.Item>
                         </Spin>
                     </Form>

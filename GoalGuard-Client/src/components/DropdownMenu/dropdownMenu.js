@@ -1,3 +1,4 @@
+import { loginPathForCourt } from '../../utils/courtNavigation';
 import { LogoutOutlined, SettingOutlined, ShoppingCartOutlined, UserOutlined } from '@ant-design/icons';
 import { Dropdown, Menu, Row } from 'antd';
 import React, { useEffect, useState } from 'react';
@@ -18,7 +19,7 @@ function DropdownAvatar() {
   }
 
   const Login = () => {
-    history.push("/login");
+    history.push(loginPathForCourt(history.location.pathname));
   }
 
   const handleRouter = (link) => {
@@ -79,7 +80,7 @@ function DropdownAvatar() {
   return (
     <div>
       {isLogin ?
-        <Dropdown key="avatar" placement="bottomCenter" overlay={avatarPrivate} arrow>
+        <Dropdown key="avatar" placement="bottomRight" overlay={avatarPrivate} arrow>
           <Row
             style={{
               paddingLeft: 5, paddingRight: 8, cursor: 'pointer'
