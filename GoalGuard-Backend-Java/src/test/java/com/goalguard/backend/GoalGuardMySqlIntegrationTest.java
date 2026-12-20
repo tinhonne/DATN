@@ -80,7 +80,9 @@ class GoalGuardMySqlIntegrationTest {
 
     @Test
     void supportsRoleNotificationsOnTheImportedSchema() throws Exception {
-        mvc.perform(post("/api/notifications").contentType("application/json")
+        mvc.perform(post("/api/notifications")
+                .header(HttpHeaders.AUTHORIZATION, removalToken(insertCourtRemovalUser("isAdmin")))
+                .contentType("application/json")
                 .content("""
                     {"title":"Test notice","content":"Example","role":"isClient"}
                     """))
@@ -99,7 +101,9 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(jsonPath("$.errors.email").value("Email không đúng định dạng"))
             .andExpect(jsonPath("$.errors.password").value("Mật khẩu không được để trống"));
 
-        mvc.perform(post("/api/notifications").contentType("application/json")
+        mvc.perform(post("/api/notifications")
+                .header(HttpHeaders.AUTHORIZATION, removalToken(insertCourtRemovalUser("isAdmin")))
+                .contentType("application/json")
                 .content("""
                     {"title":"%s","content":"Thông báo thử nghiệm"}
                     """.formatted("a".repeat(256))))
@@ -130,7 +134,8 @@ class GoalGuardMySqlIntegrationTest {
             .andExpect(jsonPath("$.message").value("JSON hoặc kiểu dữ liệu không hợp lệ"));
 
         String email = UUID.randomUUID() + "@example.test";
-        jdbc.update("INSERT INTO users (email, password) VALUES (?, 'fixture')", email);
+        jdbc.update("INSERT INTO users (email, password, role, status) VALUES (?, 'fixture', 'isClient', 'actived')",
+            email);
         long userId = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
         String token = tokens.issue(Map.of("id", userId));
         mvc.perform(put("/api/user/updateProfile/{id}", userId)
@@ -148,6 +153,48 @@ class GoalGuardMySqlIntegrationTest {
                     """))
             .andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT age FROM users WHERE id = ?", Integer.class, userId)).isEqualTo(21);
+    }
+
+    @Test
+    void enforcesAccountPermissionsUsingTheCurrentDatabaseRole() throws Exception {
+        long client = insertCourtRemovalUser("isClient");
+        long otherClient = insertCourtRemovalUser("isClient");
+        long admin = insertCourtRemovalUser("isAdmin");
+        String clientToken = removalToken(client);
+        String adminToken = removalToken(admin);
+
+        mvc.perform(get("/api/user/profile")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/user/profile").header(HttpHeaders.AUTHORIZATION, clientToken))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/user/search").header(HttpHeaders.AUTHORIZATION, clientToken))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/api/user/search").header(HttpHeaders.AUTHORIZATION, adminToken))
+            .andExpect(status().isOk());
+
+        mvc.perform(put("/api/user/updateProfile/{id}", client)
+                .header(HttpHeaders.AUTHORIZATION, clientToken).contentType("application/json")
+                .content("""
+                    {"role":"isAdmin","status":"actived"}
+                    """))
+            .andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("SELECT role FROM users WHERE id = ?", String.class, client))
+            .isEqualTo("isClient");
+
+        mvc.perform(put("/api/user/changePassword/{id}", otherClient)
+                .header(HttpHeaders.AUTHORIZATION, clientToken).contentType("application/json")
+                .content("""
+                    {"currentPassword":"current-test-value","newPassword":"new-test-value"}
+                    """))
+            .andExpect(status().isForbidden());
+
+        mvc.perform(put("/api/user/updateProfile/{id}", client)
+                .header(HttpHeaders.AUTHORIZATION, adminToken).contentType("application/json")
+                .content("""
+                    {"status":"noactive"}
+                    """))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/user/profile").header(HttpHeaders.AUTHORIZATION, clientToken))
+            .andExpect(status().isForbidden());
     }
 
     @Test

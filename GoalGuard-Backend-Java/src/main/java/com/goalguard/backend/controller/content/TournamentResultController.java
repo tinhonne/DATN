@@ -1,5 +1,6 @@
 package com.goalguard.backend.controller.content;
 
+import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.dto.request.content.CreateTournamentResultRequest;
 import com.goalguard.backend.dto.request.content.UpdateTournamentResultRequest;
 import com.goalguard.backend.dto.response.content.ContentMessageResponse;
@@ -14,7 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/tournament-results")
 public class TournamentResultController {
     private final TournamentResultService results;
 
@@ -22,39 +22,39 @@ public class TournamentResultController {
         this.results = results;
     }
 
-    @GetMapping
+    @GetMapping(ApiRoutes.TOURNAMENT_RESULT_LIST)
     List<NamedTournamentResultResponse> list() {
         return results.all();
     }
 
-    @GetMapping("/search")
+    @GetMapping(ApiRoutes.TOURNAMENT_RESULT_SEARCH)
     List<TournamentResultResponse> search(@RequestParam(defaultValue = "undefined") String keyword) {
         return results.search(keyword);
     }
 
-    @GetMapping("/tournament-results/{userId}")
+    @GetMapping(ApiRoutes.TOURNAMENT_RESULT_BY_USER)
     List<NamedTournamentResultResponse> byUser(@PathVariable String userId) {
         return results.byUser(userId);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping(ApiRoutes.TOURNAMENT_RESULT_DETAIL)
     Object detail(@PathVariable String id) {
         return results.byTournament(id).<Object>map(result -> result)
             .orElseGet(() -> new ContentMessageResponse("Tournament result not found"));
     }
 
-    @PostMapping
+    @PostMapping(ApiRoutes.TOURNAMENT_RESULT_CREATE)
     TournamentResultChangedResponse create(@Valid @RequestBody CreateTournamentResultRequest body) {
         return results.create(body);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping(ApiRoutes.TOURNAMENT_RESULT_UPDATE)
     ResponseEntity<?> update(@PathVariable String id, @Valid @RequestBody UpdateTournamentResultRequest body) {
         return results.update(id, body).<ResponseEntity<?>>map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.badRequest().body(new ContentMessageResponse("No fields provided for update")));
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping(ApiRoutes.TOURNAMENT_RESULT_DELETE)
     ContentMessageResponse delete(@PathVariable String id) {
         results.delete(id);
         return new ContentMessageResponse("Tournament result deleted successfully");

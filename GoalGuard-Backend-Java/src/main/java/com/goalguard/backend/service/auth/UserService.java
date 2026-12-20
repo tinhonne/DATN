@@ -1,5 +1,6 @@
 package com.goalguard.backend.service.auth;
 
+import com.goalguard.backend.auth.AccountPrincipal;
 import com.goalguard.backend.auth.LegacyToken;
 import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
 import com.goalguard.backend.dto.request.auth.CreateUserRequest;
@@ -23,7 +24,7 @@ public interface UserService {
 
     AccountResponse update(long id, UpdateUserRequest request);
 
-    AccountResponse updateProfile(long id, ProfileUpdateRequest request);
+    AccountResponse updateProfile(long id, ProfileUpdateRequest request, AccountPrincipal actor);
 
     AccountResponse changePassword(long id, ChangePasswordRequest request);
 

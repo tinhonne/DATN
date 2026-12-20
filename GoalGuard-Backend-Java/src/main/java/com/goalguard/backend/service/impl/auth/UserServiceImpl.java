@@ -1,5 +1,7 @@
 package com.goalguard.backend.service.impl.auth;
 
+import com.goalguard.backend.auth.AccountPrincipal;
+import com.goalguard.backend.auth.AccountRole;
 import com.goalguard.backend.auth.LegacyToken;
 import com.goalguard.backend.dto.request.auth.ChangePasswordRequest;
 import com.goalguard.backend.dto.request.auth.CreateUserRequest;
@@ -57,6 +59,9 @@ class UserServiceImpl implements UserService {
 
     @Override
     public AccountResponse create(CreateUserRequest request) {
+        if (AccountRole.fromCode(request.role()).isEmpty()) {
+            return AccountResponse.message(400, "Invalid account role");
+        }
         String email = request.email();
         String phone = request.phone();
         if (email == null || email.isBlank() || request.password() == null) {
@@ -85,6 +90,9 @@ class UserServiceImpl implements UserService {
 
     @Override
     public AccountResponse update(long id, UpdateUserRequest request) {
+        if (AccountRole.fromCode(request.role()).isEmpty()) {
+            return AccountResponse.message(400, "Invalid account role");
+        }
         String email = request.email();
         if (email == null || email.isBlank()) {
             return AccountResponse.message(400, "Email is required");
@@ -104,7 +112,13 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public AccountResponse updateProfile(long id, ProfileUpdateRequest request) {
+    public AccountResponse updateProfile(long id, ProfileUpdateRequest request, AccountPrincipal actor) {
+        if ((request.status() != null || request.role() != null) && !actor.isAdmin()) {
+            return AccountResponse.message(403, "Only an administrator can change role or status");
+        }
+        if (request.role() != null && AccountRole.fromCode(request.role()).isEmpty()) {
+            return AccountResponse.message(400, "Invalid account role");
+        }
         if (!request.hasChanges()) {
             return AccountResponse.message(400, "No fields to update");
         }

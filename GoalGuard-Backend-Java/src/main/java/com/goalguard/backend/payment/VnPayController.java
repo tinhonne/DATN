@@ -1,5 +1,6 @@
 package com.goalguard.backend.payment;
 
+import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.payment.VnPayService.InvalidPaymentRequest;
 import com.goalguard.backend.payment.VnPayService.Result;
 import com.goalguard.backend.payment.VnPayService.Target;
@@ -31,19 +32,19 @@ class VnPayController {
         this.clientBaseUrl = clientBaseUrl.replaceFirst("/+$", "");
     }
 
-    @PostMapping("/api/vnpay/create-payment")
+    @PostMapping(ApiRoutes.VN_PAY_CREATE_BOOKING_PAYMENT)
     ResponseEntity<Map<String, String>> createBookingPayment(@RequestBody BookingPayment request,
             HttpServletRequest servletRequest) {
         return createPayment(Target.BOOKING, request.bookingId(), request.amount(), servletRequest.getRemoteAddr());
     }
 
-    @PostMapping("/api/service-payment/create-payment")
+    @PostMapping(ApiRoutes.VN_PAY_CREATE_ORDER_PAYMENT)
     ResponseEntity<Map<String, String>> createOrderPayment(@RequestBody OrderPayment request,
             HttpServletRequest servletRequest) {
         return createPayment(Target.ORDER, request.orderId(), request.amount(), servletRequest.getRemoteAddr());
     }
 
-    @GetMapping("/api/vnpay/vnpay-return")
+    @GetMapping(ApiRoutes.VN_PAY_BOOKING_RETURN)
     ResponseEntity<?> bookingReturn(@RequestParam MultiValueMap<String, String> parameters) {
         try {
             Result result = service.reconcile(Target.BOOKING, parameters);
@@ -65,7 +66,7 @@ class VnPayController {
         }
     }
 
-    @GetMapping("/api/service-payment/vnpay-return")
+    @GetMapping(ApiRoutes.VN_PAY_ORDER_RETURN)
     ResponseEntity<Void> orderReturn(@RequestParam MultiValueMap<String, String> parameters) {
         try {
             Result result = service.reconcile(Target.ORDER, parameters);
@@ -76,12 +77,12 @@ class VnPayController {
         }
     }
 
-    @GetMapping("/api/vnpay/vnpay-ipn")
+    @GetMapping(ApiRoutes.VN_PAY_BOOKING_IPN)
     Map<String, String> bookingIpn(@RequestParam MultiValueMap<String, String> parameters) {
         return acknowledge(Target.BOOKING, parameters);
     }
 
-    @GetMapping("/api/service-payment/vnpay-ipn")
+    @GetMapping(ApiRoutes.VN_PAY_ORDER_IPN)
     Map<String, String> orderIpn(@RequestParam MultiValueMap<String, String> parameters) {
         return acknowledge(Target.ORDER, parameters);
     }
