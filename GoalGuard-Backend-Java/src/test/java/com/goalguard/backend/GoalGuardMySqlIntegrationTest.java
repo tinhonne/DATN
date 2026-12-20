@@ -193,6 +193,8 @@ class GoalGuardMySqlIntegrationTest {
                     {"status":"noactive"}
                     """))
             .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = ?", String.class, client))
+            .isEqualTo("noactive");
         mvc.perform(get("/api/user/profile").header(HttpHeaders.AUTHORIZATION, clientToken))
             .andExpect(status().isForbidden());
     }

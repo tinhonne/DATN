@@ -14,6 +14,12 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findFirstByEmail(String email);
 
+    @Query("""
+        SELECT u.role FROM UserEntity u
+        WHERE u.id = :id AND LOWER(COALESCE(u.status, '')) <> 'noactive'
+        """)
+    Optional<String> findEnabledAccountRole(@Param("id") long id);
+
     boolean existsByEmail(String email);
 
     boolean existsByPhone(String phone);

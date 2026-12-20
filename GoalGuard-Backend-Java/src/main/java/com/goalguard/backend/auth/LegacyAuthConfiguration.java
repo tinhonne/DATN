@@ -55,9 +55,8 @@ class LegacyAuthConfiguration implements WebMvcConfigurer {
             return reject(response, HttpServletResponse.SC_UNAUTHORIZED, "Invalid Token");
         }
 
-        var actor = users.findById(claims.userId())
-            .filter(user -> !"noactive".equalsIgnoreCase(user.getStatus()))
-            .flatMap(user -> AccountRole.fromCode(user.getRole()))
+        var actor = users.findEnabledAccountRole(claims.userId())
+            .flatMap(AccountRole::fromCode)
             .map(role -> new AccountPrincipal(claims.userId(), role));
         if (actor.isEmpty() || !permission.grants(actor.get().role()) || !canAccess(permission, actor.get(), request)) {
             return reject(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden");
