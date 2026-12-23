@@ -15,7 +15,7 @@ public record UpdateUserRequest(
     @Size(max = 255, message = "Số điện thoại không được vượt quá 255 ký tự")
     String phone,
 
-    @Size(max = 255, message = "Tên người dùng không được vượt quá 255 ký tự")
+    @Size(max = 50, message = "Tên người dùng không được vượt quá 50 ký tự")
     String username,
 
     String password,

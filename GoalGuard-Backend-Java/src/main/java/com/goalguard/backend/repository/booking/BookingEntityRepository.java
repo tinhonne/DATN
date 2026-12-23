@@ -26,7 +26,7 @@ public class BookingEntityRepository {
     public BigDecimal lockCourtPrice(Object courtId) {
         Integer id = integer(courtId);
         CourtEntity court = id == null ? null : entities.find(CourtEntity.class, id, LockModeType.PESSIMISTIC_WRITE);
-        return court == null || court.isDeleted() ? null : court.price();
+        return court == null || court.isDeleted() || court.isInactive() ? null : court.getPrice();
     }
 
     public int createBooking(Object userId, Object courtId, LocalDate date, LocalTime start, LocalTime end,
@@ -34,7 +34,7 @@ public class BookingEntityRepository {
         BookingEntity booking = new BookingEntity(integer(userId), integer(courtId), date, start, end,
             text(paymentMethod), total);
         entities.persist(booking);
-        return booking.id();
+        return booking.getId();
     }
 
     @Transactional
@@ -45,17 +45,17 @@ public class BookingEntityRepository {
             case "areas" -> {
                 AreaEntity area = new AreaEntity(label, state);
                 entities.persist(area);
-                yield area.id();
+                yield area.getId();
             }
             case "field_types" -> {
                 FieldTypeEntity fieldType = new FieldTypeEntity(label, state);
                 entities.persist(fieldType);
-                yield fieldType.id();
+                yield fieldType.getId();
             }
             case "product_types" -> {
                 ProductTypeEntity productType = new ProductTypeEntity(label, state);
                 entities.persist(productType);
-                yield productType.id();
+                yield productType.getId();
             }
             default -> throw new IllegalArgumentException("Unknown catalog");
         };
@@ -67,7 +67,7 @@ public class BookingEntityRepository {
         CourtEntity court = new CourtEntity(text(name), integer(areaId), integer(fieldTypeId), integer(userId),
             text(status), decimal(price), text(image), text(description));
         entities.persist(court);
-        return court.id();
+        return court.getId();
     }
 
     @Transactional
@@ -76,7 +76,7 @@ public class BookingEntityRepository {
         ProductEntity product = new ProductEntity(text(name), decimal(price), integer(quantity), text(status),
             text(itemStatus), integer(productTypeId), integer(userId), text(image));
         entities.persist(product);
-        return product.id();
+        return product.getId();
     }
 
     @Transactional
@@ -88,7 +88,7 @@ public class BookingEntityRepository {
     public int createReview(Object rating, Object reviewText, Object customerId, Object courtId) {
         ReviewEntity review = new ReviewEntity(integer(rating), text(reviewText), integer(customerId), integer(courtId));
         entities.persist(review);
-        return review.id();
+        return review.getId();
     }
 
     private static String text(Object value) {

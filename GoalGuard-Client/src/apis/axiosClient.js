@@ -20,10 +20,16 @@ axiosClient.interceptors.request.use(async (config) => {
 });
 
 axiosClient.interceptors.response.use((response) => {
-    if (response && response.data) {
-        return response.data;
+    const body = response.data;
+    if (body?.code === 'SUCCESS' && Object.prototype.hasOwnProperty.call(body, 'result')) {
+        return body.result;
     }
-    return response;
+    // Reject a malformed response instead of silently passing undefined to a page.
+    const error = new Error(body?.message || 'Invalid API response');
+    error.config = response.config;
+    error.response = response;
+    interceptApiError(error);
+    return Promise.reject(error);
 }, (error) => {
     interceptApiError(error);
     return Promise.reject(error);

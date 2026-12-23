@@ -270,7 +270,7 @@ const OrderList = () => {
             dataIndex: 'status',
             render: (slugs) => (
                 <span >
-                    {(slugs === "rejected" || slugs === "cancelled_by_court") ? <Tag style={{ width: 170, textAlign: "center" }} color="red">Đã hủy</Tag> : slugs === "approved" ? <Tag style={{ width: 170, textAlign: "center" }} color="geekblue" key={slugs}>
+                    {(["rejected", "cancelled_by_court", "cancelled_by_customer"].includes(slugs)) ? <Tag style={{ width: 170, textAlign: "center" }} color="red">Đã hủy</Tag> : slugs === "approved" ? <Tag style={{ width: 170, textAlign: "center" }} color="geekblue" key={slugs}>
                         Đang xem xét
                     </Tag> : slugs === "final" ? <Tag color="green" style={{ width: 170, textAlign: "center" }}>Đã xác nhận - Đã thanh toán</Tag> : <Tag color="blue" style={{ width: 170, textAlign: "center" }}>Đợi xác nhận</Tag>}
                 </span>
@@ -287,7 +287,7 @@ const OrderList = () => {
                                 size="small"
                                 icon={<EditOutlined />}
                                 style={{ width: 150, borderRadius: 15, height: 30 }}
-                                disabled={record.status === 'cancelled_by_court'}
+                                disabled={['cancelled_by_court', 'cancelled_by_customer'].includes(record.status)}
                                 onClick={() => handleEditOrder(record.id)}
                             >
                                 Chỉnh sửa

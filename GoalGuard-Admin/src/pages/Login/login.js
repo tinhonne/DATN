@@ -18,7 +18,7 @@ const Login = () => {
   const onFinish = async (values) => {
     try {
       const response = await userApi.login(values.email, values.password);
-      if (!response.status || response.user.status === "noactive") {
+      if (!response.status || !["isAdmin", "isSeller"].includes(response.user.role) || response.user.status === "noactive") {
         notification.error({ message: 'Bạn không có quyền truy cập vào hệ thống' });
         return;
       }

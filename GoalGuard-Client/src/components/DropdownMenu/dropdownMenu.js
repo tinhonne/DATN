@@ -1,14 +1,15 @@
 import { loginPathForCourt } from '../../utils/courtNavigation';
 import { LogoutOutlined, SettingOutlined, ShoppingCartOutlined, UserOutlined } from '@ant-design/icons';
-import { Dropdown, Menu, Row } from 'antd';
-import React, { useEffect, useState } from 'react';
+import { Dropdown, Menu } from 'antd';
+import React from 'react';
+import { useCurrentUser } from '../../utils/currentUser';
+import './dropdownMenu.css';
 import { useHistory } from "react-router-dom";
 import styles from '../layout/Header/header.module.css';
 
 function DropdownAvatar() {
 
-  const [userData, setUserData] = useState([]);
-  const [isLogin, setIsLogin] = useState(false);
+  const userData = useCurrentUser();
 
   let history = useHistory();
 
@@ -25,23 +26,6 @@ function DropdownAvatar() {
   const handleRouter = (link) => {
     history.push(link);
   }
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const local = localStorage.getItem("user");
-        const user = JSON.parse(local);
-        console.log(user);
-        setUserData(user);
-        const checkLogin = localStorage.getItem("user");
-        if (checkLogin) {
-          setIsLogin(checkLogin);
-        }
-      } catch (error) {
-        console.log('Failed to fetch profile user:' + error);
-      }
-    })();
-  }, [])
 
   const avatarPrivate = (
     <Menu>
@@ -79,22 +63,13 @@ function DropdownAvatar() {
 
   return (
     <div>
-      {isLogin ?
+      {userData ?
         <Dropdown key="avatar" placement="bottomRight" overlay={avatarPrivate} arrow>
-          <Row
-            style={{
-              paddingLeft: 5, paddingRight: 8, cursor: 'pointer'
-            }}
-            className={styles.container}
-          >
-
-            <div style={{ display: 'flex', alignItems: "center", justifyContent: "center" }}>
-              
-              <p style={{ padding: 0, margin: 0, textTransform: 'capitalize', color: "#000000" }} >
-                {userData?.username}
-              </p>
-            </div>
-          </Row>
+          <button type="button" className="gg-client-account" aria-label="Menu tài khoản">
+            <span className="gg-client-account-name" title={userData.username}>
+              {userData.username}
+            </span>
+          </button>
         </Dropdown>
         :
         <span

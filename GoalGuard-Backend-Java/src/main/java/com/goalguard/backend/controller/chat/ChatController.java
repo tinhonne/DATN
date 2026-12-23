@@ -1,5 +1,9 @@
 package com.goalguard.backend.controller.chat;
 
+import com.goalguard.backend.base.response.BaseResponse;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import com.goalguard.backend.exception.error.UserError;
 import com.goalguard.backend.exception.AppException;
 import com.goalguard.backend.exception.error.AuthenticationError;
@@ -8,7 +12,7 @@ import com.goalguard.backend.exception.error.ChatError;
 import com.goalguard.backend.config.ApiRoutes;
 import jakarta.validation.Valid;
 
-import static com.goalguard.backend.dto.response.chat.ChatResponses.Response.success;
+import static com.goalguard.backend.base.response.BaseResponse.success;
 
 import com.goalguard.backend.auth.LegacyToken;
 import com.goalguard.backend.dto.request.chat.ChatRequests.ClearHistoryRequest;
@@ -18,7 +22,6 @@ import com.goalguard.backend.dto.response.chat.ChatResponses.ChatTurn;
 import com.goalguard.backend.dto.response.chat.ChatResponses.History;
 import com.goalguard.backend.dto.response.chat.ChatResponses.LoginRequired;
 import com.goalguard.backend.dto.response.chat.ChatResponses.RateLimit;
-import com.goalguard.backend.dto.response.chat.ChatResponses.Response;
 import com.goalguard.backend.service.chat.ChatService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -34,19 +37,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ChatController {
     private static final Logger LOG = LoggerFactory.getLogger(ChatController.class);
     private static final Pattern SESSION_ID = Pattern.compile("[a-zA-Z0-9_-]{10,128}");
     private final ChatService service;
     private final LegacyToken tokens;
 
-    ChatController(ChatService service, LegacyToken tokens) {
-        this.service = service;
-        this.tokens = tokens;
-    }
-
     @PostMapping(ApiRoutes.CHAT_SEND)
-    Response<?> send(@Valid @RequestBody SendRequest body,
+    BaseResponse<?> send(@Valid @RequestBody SendRequest body,
                      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
                      HttpServletRequest request) {
         if (!service.isConfigured()) {
@@ -74,7 +73,7 @@ class ChatController {
     }
 
     @PostMapping(ApiRoutes.CHAT_CLEAR_HISTORY)
-    Response<?> clearHistory(@Valid @RequestBody ClearHistoryRequest body,
+    BaseResponse<?> clearHistory(@Valid @RequestBody ClearHistoryRequest body,
                              @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                              String authorization) {
         long userId = resolveUser(authorization);
@@ -86,7 +85,7 @@ class ChatController {
     }
 
     @GetMapping(ApiRoutes.CHAT_HISTORY)
-    Response<?> history(@RequestParam(required = false) String sessionId,
+    BaseResponse<?> history(@RequestParam(required = false) String sessionId,
                         @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                         String authorization) {
         long userId = resolveUser(authorization);
@@ -98,7 +97,7 @@ class ChatController {
     }
 
     @GetMapping(ApiRoutes.CHAT_USER_INSIGHT)
-    Response<?> userInsight(@RequestParam(required = false) Long userId,
+    BaseResponse<?> userInsight(@RequestParam(required = false) Long userId,
                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                             String authorization) {
         long verifiedUserId = resolveUser(authorization);
@@ -107,7 +106,7 @@ class ChatController {
     }
 
     @GetMapping(ApiRoutes.CHAT_RECOMMENDED_COURTS)
-    Response<?> recommendedCourts(@RequestParam(required = false) Long userId,
+    BaseResponse<?> recommendedCourts(@RequestParam(required = false) Long userId,
                                   @RequestParam(defaultValue = "5") int limit,
                                   @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                                   String authorization) {
@@ -121,7 +120,7 @@ class ChatController {
     }
 
     @GetMapping(ApiRoutes.CHAT_CACHE_STATS)
-    Response<?> cacheStats(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+    BaseResponse<?> cacheStats(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                            String authorization) {
         long verifiedUserId = resolveUser(authorization);
         verifyUser(verifiedUserId, null);
@@ -136,7 +135,11 @@ class ChatController {
             return 0;
         }
         try {
-            return tokens.parse(authorization).userId();
+            long userId = tokens.parse(authorization).userId();
+            if (!service.isEnabledAccount(userId)) {
+                throw new AppException(CommonError.FORBIDDEN);
+            }
+            return userId;
         } catch (IllegalArgumentException ex) {
             throw new AppException(AuthenticationError.UNAUTHENTICATED, new LoginRequired(true));
         } catch (IllegalStateException ex) {

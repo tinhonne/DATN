@@ -22,50 +22,27 @@ const CartHistory = () => {
 
 
     const handleCancelOrder = (order) => {
-        console.log(order);
         Modal.confirm({
-            title: 'Xác nhận hủy sân bóng',
-            content: 'Bạn có chắc muốn hủy sân bóng này?',
+            title: 'Xác nhận hủy lịch đặt sân',
+            content: 'Bạn có chắc muốn hủy lịch đã chọn? Chủ sân sẽ nhận được thông báo.',
             okText: 'Xác nhận',
-            cancelText: 'Hủy',
-            onOk() {
-                handleUpdateOrder(order.id);
-            },
+            cancelText: 'Quay lại',
+            onOk: () => handleUpdateOrder(order.id),
         });
     };
-
 
     const handleUpdateOrder = async (id) => {
         setLoading(true);
         try {
-            const categoryList = {
-                "description": "Khách hàng hủy sân bóng!",
-                "status": "rejected"
-            }
-            await axiosClient.put("/order/" + id, categoryList).then(response => {
-                if (response === undefined) {
-                    notification["error"]({
-                        message: `Thông báo`,
-                        description:
-                            'Cập nhật thất bại',
-                    });
-                }
-                else {
-                    notification["success"]({
-                        message: `Thông báo`,
-                        description:
-                            'Cập nhật thành công',
-                    });
-                }
-            })
-
+            await bookingApi.updateBookingStatus({ status: 'rejected' }, id);
+            notification.success({ message: 'Đã hủy lịch đặt sân' });
             handleList();
-            setLoading(false);
-
         } catch (error) {
             handleApiError(error);
+        } finally {
+            setLoading(false);
         }
-    }
+    };
 
     //in hoa don
     const handlePrintInvoice = (order) => {
@@ -239,7 +216,7 @@ const handlePayBooking = async (order) => {
             dataIndex: 'status',
             render: (slugs) => (
                 <span >
-                    {(slugs === "rejected" || slugs === "cancelled_by_court") ? <Tag style={{ width: 170, textAlign: "center" }} color="red">Đã hủy</Tag> : slugs === "approved" ? <Tag style={{ width: 170, textAlign: "center" }} color="geekblue" key={slugs}>
+                    {([ "rejected", "cancelled_by_court", "cancelled_by_customer" ].includes(slugs)) ? <Tag style={{ width: 170, textAlign: "center" }} color="red">Đã hủy</Tag> : slugs === "approved" ? <Tag style={{ width: 170, textAlign: "center" }} color="geekblue" key={slugs}>
                        Đang xem xét
                     </Tag> : slugs === "final" ? <Tag color="green" style={{ width: 170, textAlign: "center" }}>Đã xác nhận - Đã thanh toán</Tag> : <Tag color="blue" style={{ width: 170, textAlign: "center" }}>Đợi xác nhận</Tag>}
                 </span>
@@ -276,20 +253,16 @@ const handlePayBooking = async (order) => {
                 ) : null
             ),
         },
-        // {
-        //     title: 'Hủy sân bóng',
-        //     dataIndex: 'order',
-        //     key: 'order',
-        //     render: (text, record) => (
-        //         <Button
-        //             type="danger"
-        //             onClick={() => handleCancelOrder(record)}
-        //             disabled={record.status !== 'pending'}
-        //         >
-        //             Hủy sân bóng
-        //         </Button>
-        //     ),
-        // },
+        {
+            title: 'Hủy lịch',
+            key: 'cancel',
+            render: (_, record) => (
+                ['pending', 'approved'].includes(record.status) &&
+                moment(moment(record.booking_date).format('YYYY-MM-DD') + ' ' + record.start_time + ' +0700',
+                    'YYYY-MM-DD HH:mm:ss ZZ').isAfter(moment()) ?
+                    <Button danger onClick={() => handleCancelOrder(record)}>Hủy lịch</Button> : null
+            ),
+        },
     ];
 
     const handleList = () => {

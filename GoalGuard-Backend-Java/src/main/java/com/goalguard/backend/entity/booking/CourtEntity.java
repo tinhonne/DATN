@@ -1,22 +1,20 @@
 package com.goalguard.backend.entity.booking;
 
+import com.goalguard.backend.base.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "courts")
-public class CourtEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
-
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class CourtEntity extends BaseEntity<Integer> {
     @Column(name = "name")
     private String name;
 
@@ -35,6 +33,10 @@ public class CourtEntity {
     @Column(name = "deleted_at", insertable = false, updatable = false)
     private LocalDateTime deletedAt;
 
+    public boolean isInactive() {
+        return "inactive".equals(status);
+    }
+
     public boolean isDeleted() {
         return deletedAt != null;
     }
@@ -51,9 +53,6 @@ public class CourtEntity {
     @Column(name = "description")
     private String description;
 
-    protected CourtEntity() {
-    }
-
     public CourtEntity(String name, Integer areaId, Integer fieldTypeId, Integer userId,
         String status, BigDecimal price, String image, String description) {
         this.name = name;
@@ -64,13 +63,5 @@ public class CourtEntity {
         this.price = price;
         this.image = image;
         this.description = description;
-    }
-
-    public Integer id() {
-        return id;
-    }
-
-    public BigDecimal price() {
-        return price;
     }
 }

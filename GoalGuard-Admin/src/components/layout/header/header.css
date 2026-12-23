@@ -1,10 +1,73 @@
-.logo{
-    width: 180px;
-    height: auto;
+.gg-admin-header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    height: 65px;
+    box-sizing: border-box;
+    padding: 0 28px 0 18px;
+    gap: 16px;
+    background: #fff;
+    box-shadow: 0 1px 15px rgb(0 0 0 / 4%), 0 1px 6px rgb(0 0 0 / 4%);
 }
 
-.header{
-    box-shadow: 0 1px 15px rgb(0 0 0 / 4%), 0 1px 6px rgb(0 0 0 / 4%);
+.gg-admin-brand {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.gg-admin-brand img {
+    display: block;
+    width: 180px;
+    height: 60px;
+    object-fit: contain;
+}
+
+.gg-admin-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 16px;
+}
+
+.gg-admin-header-actions .gg-notification-trigger {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+}
+
+.gg-admin-header-actions .gg-notification-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 8px;
+    font-size: 20px;
+}
+
+@media (max-width: 600px) {
+    .gg-admin-header {
+        padding: 0 12px;
+        gap: 8px;
+    }
+
+    .gg-admin-brand img {
+        width: 120px;
+        height: 48px;
+    }
+
+    .gg-admin-header-actions {
+        gap: 8px;
+    }
 }
 
 .container:hover{

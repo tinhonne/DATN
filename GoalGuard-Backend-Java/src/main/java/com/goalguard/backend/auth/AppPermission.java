@@ -52,13 +52,25 @@ public enum AppPermission {
         route(HttpMethod.GET, ApiRoutes.VN_PAY_ORDER_RETURN),
         route(HttpMethod.GET, ApiRoutes.VN_PAY_BOOKING_IPN),
         route(HttpMethod.GET, ApiRoutes.VN_PAY_ORDER_IPN)),
+    UPLOAD_IMAGE(route(HttpMethod.POST, ApiRoutes.UPLOAD_IMAGE)),
     NOTIFICATION_SEND(
-        route(HttpMethod.POST, ApiRoutes.AUTH_NOTIFY),
         route(HttpMethod.POST, ApiRoutes.NOTIFICATION_CREATE),
+        route(HttpMethod.GET, ApiRoutes.NOTIFICATION_RECIPIENTS),
+        route(HttpMethod.GET, ApiRoutes.NOTIFICATION_SENT),
+        route(HttpMethod.GET, ApiRoutes.NOTIFICATION_SENT_EMAILS),
+        route(HttpMethod.GET, ApiRoutes.NOTIFICATION_SENT_RECIPIENTS)),
+    NOTIFICATION_ADMIN_SEND(
+        route(HttpMethod.POST, ApiRoutes.AUTH_NOTIFY),
         route(HttpMethod.POST, ApiRoutes.NOTIFICATION_CREATE_BY_EMAIL)),
-    NOTIFICATION_VIEW(
+    NOTIFICATION_MANAGE(
         route(HttpMethod.GET, ApiRoutes.NOTIFICATION_LIST),
         route(HttpMethod.GET, ApiRoutes.NOTIFICATION_BY_ROLE)),
+    NOTIFICATION_VIEW(
+        route(HttpMethod.GET, ApiRoutes.INBOX),
+        route(HttpMethod.GET, ApiRoutes.NOTICE_DETAIL),
+        route(HttpMethod.GET, ApiRoutes.NOTICE_COUNT),
+        route(HttpMethod.PATCH, ApiRoutes.NOTICE_READ),
+        route(HttpMethod.PATCH, ApiRoutes.NOTICE_READ_ALL)),
     EMPLOYEE_CREATE(
         route(HttpMethod.POST, ApiRoutes.EMPLOYEE_ADD)),
     EMPLOYEE_MANAGE(

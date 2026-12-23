@@ -1,22 +1,21 @@
 package com.goalguard.backend.entity.booking;
 
-import java.time.LocalDateTime;
-
+import com.goalguard.backend.base.entity.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "reviews")
-public class ReviewEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_reviews")
-    private Integer id;
-
+@AttributeOverride(name = "id", column = @Column(name = "id_reviews"))
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class ReviewEntity extends BaseEntity<Integer> {
     @Column(name = "rating")
     private Integer rating;
 
@@ -32,17 +31,10 @@ public class ReviewEntity {
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected ReviewEntity() {
-    }
-
     public ReviewEntity(Integer rating, String reviewText, Integer customerId, Integer courtId) {
         this.rating = rating;
         this.reviewText = reviewText;
         this.customerId = customerId;
         this.courtId = courtId;
-    }
-
-    public Integer id() {
-        return id;
     }
 }

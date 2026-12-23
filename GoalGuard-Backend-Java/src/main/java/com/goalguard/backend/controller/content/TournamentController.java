@@ -1,5 +1,8 @@
 package com.goalguard.backend.controller.content;
 
+import com.goalguard.backend.base.response.BaseResponse;
+
+import lombok.RequiredArgsConstructor;
 import com.goalguard.backend.exception.error.CommonError;
 import com.goalguard.backend.exception.AppException;
 import com.goalguard.backend.exception.error.ContentError;
@@ -14,61 +17,57 @@ import com.goalguard.backend.dto.response.content.UserTournamentResponse;
 import com.goalguard.backend.service.content.TournamentService;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequiredArgsConstructor
 public class TournamentController {
     private final TournamentService tournaments;
 
-    public TournamentController(TournamentService tournaments) {
-        this.tournaments = tournaments;
-    }
-
     @GetMapping(ApiRoutes.TOURNAMENT_LIST)
-    List<TournamentResponse> list() {
-        return tournaments.all();
+    BaseResponse<List<TournamentResponse>> list() {
+        return BaseResponse.success(tournaments.all());
     }
 
     @GetMapping(ApiRoutes.TOURNAMENT_SEARCH)
-    List<TournamentResponse> search(@RequestParam(defaultValue = "undefined") String keyword) {
-        return tournaments.search(keyword);
+    BaseResponse<List<TournamentResponse>> search(@RequestParam(defaultValue = "undefined") String keyword) {
+        return BaseResponse.success(tournaments.search(keyword));
     }
 
     @GetMapping(ApiRoutes.TOURNAMENT_USER_TOURNAMENTS)
-    List<UserTournamentResponse> userTournaments(@PathVariable String id) {
-        return tournaments.byUser(id);
+    BaseResponse<List<UserTournamentResponse>> userTournaments(@PathVariable String id) {
+        return BaseResponse.success(tournaments.byUser(id));
     }
 
     @GetMapping(ApiRoutes.TOURNAMENT_DETAIL)
-    ResponseEntity<?> detail(@PathVariable String id) {
+    BaseResponse<TournamentResponse> detail(@PathVariable String id) {
         return tournaments.byId(id)
-            .<ResponseEntity<?>>map(ResponseEntity::ok)
+            .map(BaseResponse::success)
             .orElseThrow(() -> new AppException(ContentError.TOURNAMENT_NOT_FOUND));
     }
 
     @PostMapping(ApiRoutes.TOURNAMENT_CREATE)
-    TournamentChangedResponse create(@Valid @RequestBody CreateTournamentRequest body) {
-        return tournaments.create(body);
+    BaseResponse<TournamentChangedResponse> create(@Valid @RequestBody CreateTournamentRequest body) {
+        return BaseResponse.success(tournaments.create(body));
     }
 
     @PutMapping(ApiRoutes.TOURNAMENT_UPDATE)
-    ResponseEntity<?> update(@PathVariable String id, @Valid @RequestBody UpdateTournamentRequest body) {
-        return tournaments.update(id, body).<ResponseEntity<?>>map(ResponseEntity::ok)
+    BaseResponse<TournamentChangedResponse> update(@PathVariable String id, @Valid @RequestBody UpdateTournamentRequest body) {
+        return tournaments.update(id, body).map(BaseResponse::success)
             .orElseThrow(() -> new AppException(CommonError.INVALID_INPUT));
     }
 
     @PutMapping(ApiRoutes.TOURNAMENT_APPROVE)
-    ResponseEntity<ContentMessageResponse> approve(@PathVariable String id, @Valid @RequestBody TournamentApprovalRequest body) {
+    BaseResponse<ContentMessageResponse> approve(@PathVariable String id, @Valid @RequestBody TournamentApprovalRequest body) {
         if (!tournaments.approve(id, body.approvalStatus())) {
             throw new AppException(ContentError.TOURNAMENT_NOT_FOUND);
         }
-        return ResponseEntity.ok(new ContentMessageResponse("Tournament approval status updated successfully"));
+        return BaseResponse.success("Tournament approval status updated successfully", new ContentMessageResponse("Tournament approval status updated successfully"));
     }
 
     @DeleteMapping(ApiRoutes.TOURNAMENT_DELETE)
-    ContentMessageResponse delete(@PathVariable String id) {
+    BaseResponse<ContentMessageResponse> delete(@PathVariable String id) {
         tournaments.delete(id);
-        return new ContentMessageResponse("Tournament deleted successfully");
+        return BaseResponse.success("Tournament deleted successfully", new ContentMessageResponse("Tournament deleted successfully"));
     }
 }

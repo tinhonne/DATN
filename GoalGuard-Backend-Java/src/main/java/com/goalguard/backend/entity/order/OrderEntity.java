@@ -1,22 +1,21 @@
 package com.goalguard.backend.entity.order;
 
+import com.goalguard.backend.base.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Generated;
 
 @Entity
 @Table(name = "orders")
-public class OrderEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class OrderEntity extends BaseEntity<Long> {
     @Column(name = "user_id")
     private Long userId;
 
@@ -43,8 +42,6 @@ public class OrderEntity {
     @Column(name = "status", insertable = false)
     private String status;
 
-    protected OrderEntity() {}
-
     public OrderEntity(Long userId, Long courtId, Long productId, Integer quantity,
                 BigDecimal totalPrice, String paymentMethod) {
         this.userId = userId;
@@ -53,41 +50,5 @@ public class OrderEntity {
         this.quantity = quantity;
         this.totalPrice = totalPrice;
         this.paymentMethod = paymentMethod;
-    }
-
-    public Long id() {
-        return id;
-    }
-
-    public Long userId() {
-        return userId;
-    }
-
-    public Long courtId() {
-        return courtId;
-    }
-
-    public Long productId() {
-        return productId;
-    }
-
-    public Integer quantity() {
-        return quantity;
-    }
-
-    public BigDecimal totalPrice() {
-        return totalPrice;
-    }
-
-    public String paymentMethod() {
-        return paymentMethod;
-    }
-
-    public Timestamp createdAt() {
-        return createdAt;
-    }
-
-    public String status() {
-        return status;
     }
 }

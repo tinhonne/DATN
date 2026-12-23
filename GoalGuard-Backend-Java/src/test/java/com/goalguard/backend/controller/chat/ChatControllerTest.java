@@ -2,6 +2,8 @@ package com.goalguard.backend.controller.chat;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.goalguard.backend.auth.LegacyToken;
 import com.goalguard.backend.exception.GlobalExceptionHandler;
-import com.goalguard.backend.exception.mapper.ValidationErrorMapper;
+import com.goalguard.backend.mapper.ValidationErrorMapper;
 import com.goalguard.backend.dto.response.chat.ChatResponses.ChatReply;
 import com.goalguard.backend.dto.response.chat.ChatResponses.ChatTurn;
 import com.goalguard.backend.dto.response.chat.ChatResponses.CourtRecommendation;
@@ -32,6 +34,8 @@ class ChatControllerTest {
 
     @BeforeEach
     void configureController() {
+        when(chat.isEnabledAccount(9)).thenReturn(true);
+        when(chat.isEnabledAccount(10)).thenReturn(true);
         mvc = MockMvcBuilders.standaloneSetup(new ChatController(chat, tokens))
             .setControllerAdvice(new GlobalExceptionHandler(new ValidationErrorMapper())).build();
     }
@@ -43,7 +47,18 @@ class ChatControllerTest {
                 .header(HttpHeaders.AUTHORIZATION, "owner-token"))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        verifyNoInteractions(chat);
+        verify(chat).isEnabledAccount(9);
+        verifyNoMoreInteractions(chat);
+    }
+
+    @Test
+    void disabledAccountCannotReadChatHistory() throws Exception {
+        when(tokens.parse("disabled-token")).thenReturn(new LegacyToken.Claims(12, 0, 0));
+        mvc.perform(get("/api/chatbot/history").param("sessionId", SESSION)
+                .header(HttpHeaders.AUTHORIZATION, "disabled-token"))
+            .andExpect(status().isForbidden());
+        verify(chat).isEnabledAccount(12);
+        verifyNoMoreInteractions(chat);
     }
 
     @Test
@@ -57,11 +72,11 @@ class ChatControllerTest {
         mvc.perform(get("/api/chatbot/history").param("sessionId", SESSION)
                 .header(HttpHeaders.AUTHORIZATION, "owner-token"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.messages[0].parts[0].text").value("Tin nhắn riêng"));
+            .andExpect(jsonPath("$.result.messages[0].parts[0].text").value("Tin nhắn riêng"));
         mvc.perform(get("/api/chatbot/history").param("sessionId", SESSION)
                 .header(HttpHeaders.AUTHORIZATION, "other-token"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.messageCount").value(0));
+            .andExpect(jsonPath("$.result.messageCount").value(0));
     }
 
     @Test
@@ -76,9 +91,9 @@ class ChatControllerTest {
                     {"message":"Chào bạn","sessionId":"%s"}
                     """.formatted(SESSION)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value(true))
-            .andExpect(jsonPath("$.data.reply").value("Chào bạn!"))
-            .andExpect(jsonPath("$.data.rateLimitRemaining").value(9));
+            .andExpect(jsonPath("$.code").value("SUCCESS"))
+            .andExpect(jsonPath("$.result.reply").value("Chào bạn!"))
+            .andExpect(jsonPath("$.result.rateLimitRemaining").value(9));
     }
 
     @Test
@@ -90,13 +105,13 @@ class ChatControllerTest {
 
         mvc.perform(get("/api/chatbot/recommended-courts").header(HttpHeaders.AUTHORIZATION, "owner-token"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data[0].id_areas").value(2))
-            .andExpect(jsonPath("$.data[0].id_field_types").value(3))
-            .andExpect(jsonPath("$.data[0].area_name").value("Hà Nội"))
-            .andExpect(jsonPath("$.data[0].field_type").value("Tennis"))
-            .andExpect(jsonPath("$.data[0].price").value("150000.00"))
-            .andExpect(jsonPath("$.data[0].avg_rating").value("4.5000"))
-            .andExpect(jsonPath("$.data[0].review_count").value(2));
+            .andExpect(jsonPath("$.result[0].id_areas").value(2))
+            .andExpect(jsonPath("$.result[0].id_field_types").value(3))
+            .andExpect(jsonPath("$.result[0].area_name").value("Hà Nội"))
+            .andExpect(jsonPath("$.result[0].field_type").value("Tennis"))
+            .andExpect(jsonPath("$.result[0].price").value("150000.00"))
+            .andExpect(jsonPath("$.result[0].avg_rating").value("4.5000"))
+            .andExpect(jsonPath("$.result[0].review_count").value(2));
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.goalguard.backend.repository.order;
 
+import com.goalguard.backend.projection.order.OrderOwnerProjection;
+import com.goalguard.backend.projection.order.OrderHistoryProjection;
 import com.goalguard.backend.entity.order.OrderEntity;
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,7 +29,7 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
             WHERE o.user_id = :userId
             ORDER BY o.id DESC
             """, nativeQuery = true)
-    List<HistoryRow> findHistory(@Param("userId") long userId);
+    List<OrderHistoryProjection> findHistory(@Param("userId") long userId);
 
     @Query(value = "SELECT " + ORDER_COLUMNS + """
             , u.username AS userName, u.phone, p.name AS productName
@@ -38,43 +40,9 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
             WHERE c.id_users = :userId
             ORDER BY o.created_at DESC
             """, nativeQuery = true)
-    List<OwnerRow> findByCourtOwner(@Param("userId") long userId);
+    List<OrderOwnerProjection> findByCourtOwner(@Param("userId") long userId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = "UPDATE orders SET status = :status WHERE id = :orderId", nativeQuery = true)
     int updateStatus(@Param("orderId") long orderId, @Param("status") String status);
-
-    interface OrderRow {
-        Long getId();
-
-        Long getUserId();
-
-        Long getCourtId();
-
-        Long getProductId();
-
-        Integer getQuantity();
-
-        BigDecimal getTotalPrice();
-
-        String getPaymentMethod();
-
-        Long getCreatedAtEpoch();
-
-        String getStatus();
-    }
-
-    interface HistoryRow extends OrderRow {
-        String getCourtName();
-
-        String getProductName();
-    }
-
-    interface OwnerRow extends OrderRow {
-        String getUserName();
-
-        String getPhone();
-
-        String getProductName();
-    }
 }

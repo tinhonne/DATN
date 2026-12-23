@@ -4,6 +4,7 @@ node_modules/
 # environment
 .env
 .env.*
+!GoalGuard-Backend-Java/.env.chat.example
 
 # build
 dist/

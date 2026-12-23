@@ -249,3 +249,25 @@
 .chatbot-footer button:hover:not(:disabled) {
   transform: scale(1.1);
 }
+
+/* Shared floating assistant: responsive, with server-provided court cards. */
+.chatbot-icon { border: 0; padding: 0; }
+.chatbot-box { width: min(440px, calc(100vw - 32px)); height: min(620px, calc(100dvh - 115px)); right: 16px; }
+.chatbot-header .header-info { min-width: 0; }
+.chatbot-header .user-info { max-width: 100px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chatbot-header .action-btn { border: 0; background: transparent; color: white; }
+.chat-message-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-court-list { display: grid; gap: 8px; margin-top: 10px; }
+.chat-court-card { display: flex; background: #fff; color: #111827; border: 1px solid #dce5ee; border-radius: 10px; padding: 8px; gap: 9px; }
+.chat-court-image { width: 66px; height: 66px; object-fit: cover; border-radius: 7px; flex-shrink: 0; }
+.chat-court-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.chat-court-info small { color: #475569; }
+.chat-court-price { color: #12643f; }
+.chat-court-info .chat-court-available { color: #12643f; }
+.chat-court-estimate { background: #eef6ff; padding: 5px 7px; border-radius: 5px; }
+.chat-court-reasons { margin: 3px 0; padding-left: 16px; color: #475569; font-size: 12px; line-height: 1.4; }
+.chat-court-reasons li + li { margin-top: 3px; }
+.chat-court-action { color: #1677ff; font-weight: 600; text-decoration: underline; }
+.chat-court-note { color: #475569; }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chat-suggestions button { border: 1px solid #c7d9f7; background: white; color: #1556b0; padding: 4px 8px; border-radius: 12px; cursor: pointer; text-align: left; }

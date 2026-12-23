@@ -7,8 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface NotificationRepository extends JpaRepository<NotificationEntity, Integer> {
-    List<NotificationEntity> findByRole(String role);
-
-    @Query(value = "SELECT email FROM users WHERE role = :role", nativeQuery = true)
-    List<String> findRecipientEmails(@Param("role") String role);
+    @Query(value = "SELECT * FROM notifications WHERE FIND_IN_SET(:role,role)>0 ORDER BY id DESC", nativeQuery = true)
+    List<NotificationEntity> findByRoleOrderByIdDesc(@Param("role") String role);
+    List<NotificationEntity> findAllByCreatedByIsNotNullOrReferenceTypeIsNullOrderByIdDesc();
+    boolean existsByEventKey(String key);
 }

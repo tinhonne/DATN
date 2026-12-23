@@ -4,7 +4,6 @@ import com.goalguard.backend.dto.request.auth.RegisterRequest;
 import com.goalguard.backend.dto.request.auth.LoginRequest;
 import com.goalguard.backend.dto.request.auth.ForgotPasswordRequest;
 import com.goalguard.backend.dto.request.auth.ResetPasswordRequest;
-import com.goalguard.backend.dto.request.auth.SendNotificationRequest;
 import com.goalguard.backend.dto.response.auth.AccountResponse;
 
 public interface AuthService {
@@ -16,5 +15,4 @@ public interface AuthService {
 
     AccountResponse resetPassword(ResetPasswordRequest request);
 
-    AccountResponse notify(SendNotificationRequest request);
 }

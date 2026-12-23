@@ -1,3 +1,4 @@
+import { NotificationPage } from '../components/Notifications';
 import React from "react"
 import Home from '../pages/Home/home';
 import Login from '../pages/Login/login';
@@ -41,7 +42,8 @@ const RouterURL = withRouter(({ location }) => {
                     <PrivateRoute exact path="/event-detail/:id">
                         <ProductDetail />
                     </PrivateRoute>
-                    <PrivateRoute exact path="/profile">
+                    <PrivateRoute exact path="/notifications"><NotificationPage /></PrivateRoute>
+                        <PrivateRoute exact path="/profile">
                         <Profile />
                     </PrivateRoute>
                     <PrivateRoute exact path="/cart-history">
@@ -172,6 +174,7 @@ const RouterURL = withRouter(({ location }) => {
                     <Route exact path="/home">
                         <PrivateContainer />
                     </Route>
+                    <Route exact path="/notifications"><PrivateContainer /></Route>
                     <Route exact path="/profile">
                         <PrivateContainer />
                     </Route>

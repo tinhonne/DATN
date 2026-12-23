@@ -17,7 +17,6 @@ import {
     notification
 } from 'antd';
 import React, { useEffect, useState } from 'react';
-import ReactWeather, { useOpenWeather } from 'react-open-weather';
 import { Select } from "antd";
 
 import ImageUpload from '../../components/ImageUpload';
@@ -30,14 +29,6 @@ const Profile = () => {
     const [loading, setLoading] = useState(true);
     const [userData, setUserData] = useState({});
     const [isVisibleModal, setVisibleModal] = useState(false);
-
-    const { data, isLoading, errorMessage } = useOpenWeather({
-        key: '03b81b9c18944e6495d890b189357388',
-        lat: '16.060094749570567',
-        lon: '108.2097695823264',
-        lang: 'en',
-        unit: 'metric',
-    });
 
     const loadProfile = async () => {
         try {
@@ -71,7 +62,7 @@ const Profile = () => {
                 });
 
                 setVisibleModal(false);
-                loadProfile();
+                await loadProfile();
             }
         } catch (err) {
             handleApiError(err, form);
@@ -98,10 +89,10 @@ const Profile = () => {
                     </Breadcrumb>
                 </div>
 
-                <Row justify="center" gutter={40} style={{ marginTop: 30 }}>
+                <Row justify="center" className="profile-card-row">
 
                     {/* Profile Card */}
-                    <Col span={10}>
+                    <Col xs={24} sm={22} md={18} lg={14} xl={12} className="profile-card-column">
                         <Card
                             className="profile-card-ui"
                             hoverable
@@ -129,73 +120,20 @@ const Profile = () => {
 
                                 <Button
                                     className="btn-update"
-                                    onClick={() => setVisibleModal(true)}
+                                    onClick={() => {
+                                        form.setFieldsValue({
+                                            username: userData.username, email: userData.email,
+                                            phone: userData.phone, age: userData.age,
+                                            gender: userData.gender, image: userData.image
+                                        });
+                                        setVisibleModal(true);
+                                    }}
                                 >
                                     Cập nhật hồ sơ
                                 </Button>
                             </div>
                         </Card>
                     </Col>
-
-                    {/* Weather Card */}
-                    
-
-                    {/* Weather + Chat Column */}
-<Col span={8}>
-
-
-    {/* CHAT ASSISTANT */}
-    <Card
-        className="chat-box-card"
-        title="Trợ lý đặt sân (Chatbot)"
-        bordered={false}
-    >
-        <div className="chat-box-messages" id="chatBox">
-            {/* Tin nhắn mẫu */}
-            <div className="chat-msg bot">
-                Xin chào! Bạn muốn đặt sân nào hôm nay? 😊
-            </div>
-        </div>
-
-        <div className="chat-box-input">
-            <input
-                id="chatInput"
-                type="text"
-                placeholder="Nhập câu hỏi..."
-                className="chat-input-field"
-                onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                        const text = e.target.value.trim();
-                        if (!text) return;
-
-                        const box = document.getElementById("chatBox");
-
-                        // User bubble
-                        const div = document.createElement("div");
-                        div.className = "chat-msg user";
-                        div.innerText = text;
-                        box.appendChild(div);
-
-                        e.target.value = "";
-
-                        box.scrollTop = box.scrollHeight;
-
-                        // Bot trả lời mẫu
-                        setTimeout(() => {
-                            const bot = document.createElement("div");
-                            bot.className = "chat-msg bot";
-                            bot.innerText = "Chatbot đang xử lý yêu cầu...";
-                            box.appendChild(bot);
-                            box.scrollTop = box.scrollHeight;
-                        }, 500);
-                    }
-                }}
-            />
-        </div>
-    </Card>
-
-</Col>
-
 
                 </Row>
 
@@ -214,7 +152,8 @@ const Profile = () => {
                             email: userData?.email,
                             phone: userData?.phone,
                             age: userData?.age,
-                            gender: userData?.gender
+                            gender: userData?.gender,
+                            image: userData?.image
                         }}
                         onFinish={handleFormSubmit}
                     >

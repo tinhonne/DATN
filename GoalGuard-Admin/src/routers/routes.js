@@ -1,3 +1,4 @@
+import { NotificationPage } from '../components/Notifications';
 import React, { Suspense, lazy } from "react";
 import { Layout } from 'antd';
 import { withRouter } from "react-router";
@@ -215,7 +216,7 @@ const RouterURL = withRouter(({ location }) => {
                 <Sidebar />
                 <Layout >
                     <Header />
-                    <Content style={{ marginLeft: 230, width: 'calc(100% - 230px)', marginTop: 55 }}>
+                    <Content style={{ marginLeft: 230, width: 'calc(100% - 230px)', marginTop: 65 }}>
                         <PrivateRoute exact path="/account-management">
                             <Suspense fallback={<LoadingScreen />}>
                                 <AccountManagement />
@@ -235,6 +236,7 @@ const RouterURL = withRouter(({ location }) => {
                     </PrivateRoute>
 
 
+                        <PrivateRoute exact path="/my-notifications"><NotificationPage /></PrivateRoute>
                         <PrivateRoute exact path="/profile">
                             <Suspense fallback={<LoadingScreen />}>
                                 <Profile />
@@ -357,6 +359,7 @@ const RouterURL = withRouter(({ location }) => {
                         <LoginContainer />
                     </Route>
 
+                    <Route exact path="/my-notifications"><DefaultContainer /></Route>
                     <Route exact path="/profile">
                         <DefaultContainer />
                     </Route>

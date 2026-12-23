@@ -55,6 +55,7 @@ INSERT INTO `areas` (`id`, `name`, `status`) VALUES
 
 CREATE TABLE `bookings` (
   `id` int(11) NOT NULL,
+  `status_before_court_cancellation` VARCHAR(255),
   `user_id` int(11) NOT NULL,
   `court_id` int(11) NOT NULL,
   `booking_date` date NOT NULL,
@@ -137,6 +138,7 @@ INSERT INTO `bookings` (`id`, `user_id`, `court_id`, `booking_date`, `start_time
 
 CREATE TABLE `courts` (
   `id` int(11) NOT NULL,
+  `deleted_at` DATETIME,
   `name` varchar(255) NOT NULL,
   `id_areas` int(11) NOT NULL,
   `id_field_types` int(11) NOT NULL,
@@ -273,6 +275,14 @@ INSERT INTO `news` (`id`, `name`, `description`, `image`, `created_at`, `updated
 
 CREATE TABLE `notifications` (
   `id` int(11) NOT NULL,
+  `event_key` VARCHAR(120) UNIQUE,
+  `created_by` INT,
+  `reference_id` BIGINT,
+  `reference_type` VARCHAR(32),
+  `summary` VARCHAR(255),
+  `type` VARCHAR(50) NOT NULL DEFAULT 'SYSTEM',
+  `custom_type_name` VARCHAR(100) DEFAULT NULL,
+  `role` VARCHAR(255),
   `title` varchar(255) NOT NULL,
   `content` text NOT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp(),
@@ -900,3 +910,34 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+-- Notification recipients (after parent keys have been created)
+CREATE TABLE IF NOT EXISTS `notification_recipients` (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    notification_id INT NOT NULL,
+    user_id INT NOT NULL,
+    read_at DATETIME(6),
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uk_notification_user (notification_id,user_id),
+    KEY ix_inbox (user_id,created_at,id),
+    KEY ix_unread (user_id,read_at),
+    FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- MySQL 8 / DBeaver: select GoalGuard schema and execute this script (Alt+X).
+-- Safe to rerun. NULL user_id is a guest. session_id is case sensitive.
+CREATE TABLE IF NOT EXISTS `chat_messages` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `user_id` INT DEFAULT NULL,
+  `session_id` VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `role` VARCHAR(16) NOT NULL,
+  `content` TEXT NOT NULL,
+  `court_results` JSON DEFAULT NULL,
+  `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `ix_chat_owner_session_id` (`user_id`, `session_id`, `id`),
+  KEY `ix_chat_created_at` (`created_at`),
+  CONSTRAINT `fk_chat_message_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_chat_message_role` CHECK (`role` IN ('user','model'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

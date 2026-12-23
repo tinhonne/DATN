@@ -2,6 +2,7 @@ package com.goalguard.backend.config;
 
 /** Public API paths shared by controller mappings and access permissions. */
 public final class ApiRoutes {
+    public static final String UPLOAD_IMAGE = "/api/upload/image";
     public static final String AUTH_REGISTER = "/api/auth/register";
     public static final String AUTH_LOGIN = "/api/auth/login";
     public static final String AUTH_FORGOT_PASSWORD = "/api/auth/forgot-password";
@@ -101,6 +102,15 @@ public final class ApiRoutes {
     public static final String NEWS_UPDATE = "/api/news/{id}";
     public static final String NEWS_DELETE = "/api/news/{id}";
 
+    public static final String NOTIFICATION_RECIPIENTS = "/api/notifications/recipients";
+    public static final String NOTIFICATION_SENT = "/api/notifications/sent";
+    public static final String NOTIFICATION_SENT_EMAILS = NOTIFICATION_SENT + "/recipient-emails";
+    public static final String NOTIFICATION_SENT_RECIPIENTS = NOTIFICATION_SENT + "/{id}/recipients";
+    public static final String INBOX = "/api/notifications/me";
+    public static final String NOTICE_DETAIL = INBOX + "/{id}";
+    public static final String NOTICE_COUNT = INBOX + "/unread-count";
+    public static final String NOTICE_READ = NOTICE_DETAIL + "/read";
+    public static final String NOTICE_READ_ALL = INBOX + "/read-all";
     public static final String NOTIFICATION_LIST = "/api/notifications";
     public static final String NOTIFICATION_BY_ROLE = "/api/notifications/{role}";
     public static final String NOTIFICATION_CREATE = "/api/notifications";

@@ -1,22 +1,19 @@
 package com.goalguard.backend.entity.booking;
 
-import java.math.BigDecimal;
-
+import com.goalguard.backend.base.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "products")
-public class ProductEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
-
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class ProductEntity extends BaseEntity<Integer> {
     @Column(name = "name")
     private String name;
 
@@ -41,9 +38,6 @@ public class ProductEntity {
     @Column(name = "image")
     private String image;
 
-    protected ProductEntity() {
-    }
-
     public ProductEntity(String name, BigDecimal price, Integer quantity, String status,
         String itemStatus, Integer productTypeId, Integer userId, String image) {
         this.name = name;
@@ -54,9 +48,5 @@ public class ProductEntity {
         this.productTypeId = productTypeId;
         this.userId = userId;
         this.image = image;
-    }
-
-    public Integer id() {
-        return id;
     }
 }

@@ -154,8 +154,13 @@
   }
 
   .logBtn {
-    display: none;
+    display: flex;
+    flex: 1;
+    width: auto;
+    margin-right: 8px;
   }
+  .header { padding: 0 8px; }
+  .header > div:first-child img { max-width: 120px; object-fit: contain; }
 }
 
 /*dropdownMenu*/

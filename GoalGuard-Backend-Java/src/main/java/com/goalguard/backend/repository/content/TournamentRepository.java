@@ -1,5 +1,6 @@
 package com.goalguard.backend.repository.content;
 
+import com.goalguard.backend.projection.content.UserTournamentProjection;
 import com.goalguard.backend.entity.content.TournamentEntity;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +20,7 @@ public interface TournamentRepository extends JpaRepository<TournamentEntity, In
         FROM tournaments t JOIN users u ON t.id_users = u.id
         WHERE t.id_users = :userId
         """, nativeQuery = true)
-    List<UserTournamentRow> findByUser(@Param("userId") String userId);
+    List<UserTournamentProjection> findByUser(@Param("userId") String userId);
 
     @Query(value = "SELECT * FROM tournaments WHERE id = :id", nativeQuery = true)
     Optional<TournamentEntity> findByLegacyId(@Param("id") String id);
@@ -27,19 +28,4 @@ public interface TournamentRepository extends JpaRepository<TournamentEntity, In
     @Modifying
     @Query(value = "DELETE FROM tournaments WHERE id = :id", nativeQuery = true)
     void deleteByLegacyId(@Param("id") String id);
-
-    interface UserTournamentRow {
-        Integer getId();
-        String getName();
-        String getInfo();
-        Integer getTeams();
-        Integer getMatches();
-        Integer getGroupCount();
-        Integer getPrizes();
-        String getStatus();
-        String getApprovalStatus();
-        Integer getUserId();
-        String getImage();
-        String getUserName();
-    }
 }

@@ -32,14 +32,6 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     @Query("SELECT u FROM UserEntity u WHERE u.email LIKE :pattern")
     List<UserEntity> searchEmail(@Param("pattern") String pattern);
 
-    @Query("SELECT u.email FROM UserEntity u WHERE u.role = :role")
-    List<String> findEmailByRole(@Param("role") String role);
-
-    @Modifying
-    @Transactional
-    @Query(value = "INSERT INTO notifications (title, content) VALUES (:title, :content)", nativeQuery = true)
-    int insertNotification(@Param("title") String title, @Param("content") String content);
-
     @Modifying
     @Transactional
     @Query("""

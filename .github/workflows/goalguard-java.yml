@@ -60,6 +60,9 @@ jobs:
           print("\n".join(statements))
           print(Path("GoalGuard-Backend-Java/database/01-notification-role.sql").read_text(encoding="utf-8"))
           print(Path("GoalGuard-Backend-Java/database/03-court-removal.sql").read_text(encoding="utf-8"))
+          print(Path("GoalGuard-Backend-Java/database/04-notification-center.sql").read_text(encoding="utf-8"))
+          print(Path("GoalGuard-Backend-Java/database/05-notification-custom-type.sql").read_text(encoding="utf-8"))
+          print(Path("GoalGuard-Backend-Java/database/06-chat-history.sql").read_text(encoding="utf-8"))
           PY
       - name: Verify Java backend
         env:

@@ -1,11 +1,14 @@
 package com.goalguard.backend.payment;
 
+import com.goalguard.backend.base.response.BaseResponse;
+
+import com.goalguard.backend.service.payment.VnPayService;
 import com.goalguard.backend.exception.AppException;
 import com.goalguard.backend.exception.error.PaymentError;
 import com.goalguard.backend.config.ApiRoutes;
-import com.goalguard.backend.payment.VnPayService.InvalidPaymentRequest;
-import com.goalguard.backend.payment.VnPayService.Result;
-import com.goalguard.backend.payment.VnPayService.Target;
+import com.goalguard.backend.service.payment.VnPayService.InvalidPaymentRequest;
+import com.goalguard.backend.service.payment.VnPayService.Result;
+import com.goalguard.backend.service.payment.VnPayService.Target;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -35,13 +38,13 @@ class VnPayController {
     }
 
     @PostMapping(ApiRoutes.VN_PAY_CREATE_BOOKING_PAYMENT)
-    ResponseEntity<Map<String, String>> createBookingPayment(@RequestBody BookingPayment request,
+    BaseResponse<Map<String, String>> createBookingPayment(@RequestBody BookingPayment request,
             HttpServletRequest servletRequest) {
         return createPayment(Target.BOOKING, request.bookingId(), request.amount(), servletRequest.getRemoteAddr());
     }
 
     @PostMapping(ApiRoutes.VN_PAY_CREATE_ORDER_PAYMENT)
-    ResponseEntity<Map<String, String>> createOrderPayment(@RequestBody OrderPayment request,
+    BaseResponse<Map<String, String>> createOrderPayment(@RequestBody OrderPayment request,
             HttpServletRequest servletRequest) {
         return createPayment(Target.ORDER, request.orderId(), request.amount(), servletRequest.getRemoteAddr());
     }
@@ -92,16 +95,16 @@ class VnPayController {
     private Map<String, String> acknowledge(Target target, MultiValueMap<String, String> parameters) {
         try {
             Result result = service.reconcile(target, parameters);
-            return Map.of("RspCode", result.code, "Message", result.message);
+            return Map.of("RspCode", result.code(), "Message", result.message());
         } catch (RuntimeException ex) {
             LOG.error("VNPay IPN failed", ex);
             return Map.of("RspCode", "99", "Message", "Unknown error");
         }
     }
 
-    private ResponseEntity<Map<String, String>> createPayment(Target target, Long id, BigDecimal amount, String ip) {
+    private BaseResponse<Map<String, String>> createPayment(Target target, Long id, BigDecimal amount, String ip) {
         try {
-            return ResponseEntity.ok(Map.of("paymentUrl", service.createPayment(target, id, amount, ip)));
+            return BaseResponse.success(Map.of("paymentUrl", service.createPayment(target, id, amount, ip)));
         } catch (InvalidPaymentRequest ex) {
             throw new AppException(PaymentError.INVALID_PAYMENT);
         } catch (RuntimeException ex) {

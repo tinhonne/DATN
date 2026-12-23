@@ -1,4 +1,7 @@
 import axiosClient from "./axiosClient";
+import { setCachedUser } from "../utils/currentUser";
+
+let latestProfileRequest = 0;
 
 const userApi = {
     async getAllPersonalInfo() {
@@ -20,17 +23,23 @@ const userApi = {
                 password,
             })
             .then(response => {
-                if (response.status && response.user.status !== "noactive") {
+                if (response.status && ["isAdmin", "isSeller"].includes(response.user.role) && response.user.status !== "noactive") {
                     localStorage.setItem("token", response.token);
-                    localStorage.setItem("user", JSON.stringify(response.user));
+                    setCachedUser(response.user);
                 }
                 return response;
             });
     },
 
-    getProfile() {
-        const url = '/user/profile';
-        return axiosClient.get(url);
+    async getProfile() {
+        const token = localStorage.getItem('token');
+        const request = ++latestProfileRequest;
+        const response = await axiosClient.get('/user/profile');
+        // Do not let an outdated request overwrite the current login session.
+        if (token && token === localStorage.getItem('token') && request === latestProfileRequest) {
+            setCachedUser(response?.user);
+        }
+        return response;
     },
 
     updateProfile(data, id) {
@@ -69,7 +78,7 @@ const userApi = {
 
     sendNotification(data) {
         console.log(data);
-        const url = '/auth/notifications';
+        const url = '/notifications';
         return axiosClient.post(url, data);
     },
 

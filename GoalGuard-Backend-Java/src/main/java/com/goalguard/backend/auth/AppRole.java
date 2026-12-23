@@ -7,7 +7,10 @@ import java.util.Set;
 
 public enum AppRole {
     ADMIN("isAdmin",
+        AppPermission.NOTIFICATION_ADMIN_SEND,
+        AppPermission.UPLOAD_IMAGE,
         AppPermission.NOTIFICATION_SEND,
+        AppPermission.NOTIFICATION_MANAGE,
         AppPermission.NOTIFICATION_VIEW,
         AppPermission.EMPLOYEE_CREATE,
         AppPermission.EMPLOYEE_MANAGE,
@@ -46,6 +49,8 @@ public enum AppRole {
         AppPermission.ORDER_VIEW,
         AppPermission.ORDER_UPDATE),
     SELLER("isSeller",
+        AppPermission.NOTIFICATION_SEND,
+        AppPermission.UPLOAD_IMAGE,
         AppPermission.NOTIFICATION_VIEW,
         AppPermission.EMPLOYEE_CREATE,
         AppPermission.EMPLOYEE_MANAGE,
@@ -70,6 +75,7 @@ public enum AppRole {
         AppPermission.ORDER_VIEW,
         AppPermission.ORDER_UPDATE),
     CLIENT("isClient",
+        AppPermission.UPLOAD_IMAGE,
         AppPermission.NOTIFICATION_VIEW,
         AppPermission.SELF_VIEW,
         AppPermission.PROFILE_VIEW,

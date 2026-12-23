@@ -1,3 +1,31 @@
-.container:hover{
-    background-color:#F5F5F5;
+.gg-client-account {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #111827;
+    font: inherit;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.gg-client-account:hover {
+    background: #f5f5f5;
+}
+
+.gg-client-account-name {
+    display: block;
+    min-width: 0;
+    max-width: clamp(90px, 14vw, 180px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gg-client-account:focus-visible {
+    outline: 2px solid #1677ff;
+    outline-offset: 2px;
 }

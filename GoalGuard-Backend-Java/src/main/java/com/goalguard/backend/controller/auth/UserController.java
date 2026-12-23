@@ -1,5 +1,9 @@
 package com.goalguard.backend.controller.auth;
 
+import com.goalguard.backend.base.response.BaseResponse;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import com.goalguard.backend.auth.AccountPrincipal;
 import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.auth.LegacyToken;
@@ -24,57 +28,54 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class UserController {
     private final UserService service;
 
-    UserController(UserService service) {
-        this.service = service;
-    }
-
     @PostMapping(ApiRoutes.USER_LIST_USERS)
-    ResponseEntity<?> listUsers(@RequestParam(defaultValue = "1") long page,
+    ResponseEntity<BaseResponse<Object>> listUsers(@RequestParam(defaultValue = "1") long page,
                                 @RequestParam(defaultValue = "10000") int limit) {
         return AccountHttpResponse.toHttp(service.listUsers(page, limit));
     }
 
     @GetMapping(ApiRoutes.USER_SEARCH_BY_EMAIL)
-    AccountDataResponse<List<UserResponse>> searchByEmail(@RequestParam(defaultValue = "undefined") String email) {
-        return service.searchByEmail(email);
+    BaseResponse<AccountDataResponse<List<UserResponse>>> searchByEmail(@RequestParam(defaultValue = "undefined") String email) {
+        return BaseResponse.success(service.searchByEmail(email));
     }
 
     @GetMapping(ApiRoutes.USER_PROFILE)
-    ResponseEntity<?> profile(@RequestAttribute(LegacyToken.ATTRIBUTE) LegacyToken.Claims claims) {
+    ResponseEntity<BaseResponse<Object>> profile(@RequestAttribute(LegacyToken.ATTRIBUTE) LegacyToken.Claims claims) {
         return AccountHttpResponse.toHttp(service.profile(claims));
     }
 
     @GetMapping(ApiRoutes.USER_PROFILE_BY_ID)
-    ResponseEntity<?> profileById(@PathVariable long id) {
+    ResponseEntity<BaseResponse<Object>> profileById(@PathVariable long id) {
         return AccountHttpResponse.toHttp(service.profileById(id));
     }
 
     @PostMapping(ApiRoutes.USER_CREATE)
-    ResponseEntity<?> create(@Valid @RequestBody CreateUserRequest request) {
+    ResponseEntity<BaseResponse<Object>> create(@Valid @RequestBody CreateUserRequest request) {
         return AccountHttpResponse.toHttp(service.create(request));
     }
 
     @PutMapping(ApiRoutes.USER_UPDATE)
-    ResponseEntity<?> update(@PathVariable long id, @Valid @RequestBody UpdateUserRequest request) {
+    ResponseEntity<BaseResponse<Object>> update(@PathVariable long id, @Valid @RequestBody UpdateUserRequest request) {
         return AccountHttpResponse.toHttp(service.update(id, request));
     }
 
     @PutMapping(ApiRoutes.USER_UPDATE_PROFILE)
-    ResponseEntity<?> updateProfile(@PathVariable long id, @Valid @RequestBody ProfileUpdateRequest request,
+    ResponseEntity<BaseResponse<Object>> updateProfile(@PathVariable long id, @Valid @RequestBody ProfileUpdateRequest request,
                                     @RequestAttribute(AccountPrincipal.ATTRIBUTE) AccountPrincipal actor) {
         return AccountHttpResponse.toHttp(service.updateProfile(id, request, actor));
     }
 
     @PutMapping(ApiRoutes.USER_CHANGE_PASSWORD)
-    ResponseEntity<?> changePassword(@PathVariable long id, @Valid @RequestBody ChangePasswordRequest request) {
+    ResponseEntity<BaseResponse<Object>> changePassword(@PathVariable long id, @Valid @RequestBody ChangePasswordRequest request) {
         return AccountHttpResponse.toHttp(service.changePassword(id, request));
     }
 
     @DeleteMapping(ApiRoutes.USER_DELETE)
-    ResponseEntity<?> delete(@PathVariable long id) {
+    ResponseEntity<BaseResponse<Object>> delete(@PathVariable long id) {
         return AccountHttpResponse.toHttp(service.delete(id));
     }
 }

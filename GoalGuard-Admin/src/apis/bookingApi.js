@@ -27,8 +27,7 @@ const bookingApi = {
         const url = `/booking/${id}/update-status`;
         try {
             const response = await axiosClient.put(url, data);
-            console.log(response.data);
-            return response.data;
+            return response;
         } catch (error) {
             throw error;
         }

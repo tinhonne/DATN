@@ -1,6 +1,7 @@
 package com.goalguard.backend.service.booking;
 
 import com.goalguard.backend.dto.request.booking.CreateBookingRequest;
+import com.goalguard.backend.auth.AccountPrincipal;
 import com.goalguard.backend.dto.request.booking.UpdateBookingStatusRequest;
 import com.goalguard.backend.dto.response.booking.CourtCancellationNotice;
 import java.util.List;
@@ -17,7 +18,7 @@ public interface BookingService {
 
     ResponseEntity<Object> byCourt(String courtId);
 
-    ResponseEntity<Object> updateStatus(String id, UpdateBookingStatusRequest body);
+    ResponseEntity<Object> updateStatus(String id, UpdateBookingStatusRequest body, AccountPrincipal actor);
 
     ResponseEntity<Object> byUser(String userId);
 

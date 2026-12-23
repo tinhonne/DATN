@@ -1,24 +1,21 @@
 package com.goalguard.backend.entity.booking;
 
+import com.goalguard.backend.base.entity.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "bookings")
-public class BookingEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
-
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class BookingEntity extends BaseEntity<Integer> {
     @Column(name = "user_id")
     private Integer userId;
 
@@ -43,9 +40,6 @@ public class BookingEntity {
     @Column(name = "status", insertable = false, updatable = false)
     private String status;
 
-    protected BookingEntity() {
-    }
-
     public BookingEntity(Integer userId, Integer courtId, LocalDate bookingDate, LocalTime startTime,
         LocalTime endTime, String paymentMethod, BigDecimal totalAmount) {
         this.userId = userId;
@@ -55,9 +49,5 @@ public class BookingEntity {
         this.endTime = endTime;
         this.paymentMethod = paymentMethod;
         this.totalAmount = totalAmount;
-    }
-
-    public Integer id() {
-        return id;
     }
 }

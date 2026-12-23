@@ -1,66 +1,43 @@
 package com.goalguard.backend.entity.content;
 
-import jakarta.persistence.Column;
+import com.goalguard.backend.base.entity.BaseAuditedEntity;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.sql.Timestamp;
-import org.hibernate.annotations.Generated;
-import org.hibernate.generator.EventType;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "notifications")
-public class NotificationEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+@Getter
+@NoArgsConstructor
+public class NotificationEntity extends BaseAuditedEntity<Integer> {
+    @Setter
     private String title;
+    @Setter
     private String content;
+    @Setter
     private String role;
-    @Generated(event = EventType.INSERT)
-    @Column(name = "created_at", insertable = false, updatable = false)
-    private Timestamp createdAt;
-    @Generated(event = {EventType.INSERT, EventType.UPDATE})
-    @Column(name = "updated_at", insertable = false, updatable = false)
-    private Timestamp updatedAt;
+    private String type;
+    @Setter
+    private String customTypeName;
 
-    public NotificationEntity() {}
+    private String summary;
+    private String referenceType;
+    private Long referenceId;
+    private Long createdBy;
+    private String eventKey;
 
-    public Integer getId() {
-        return id;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
+    public NotificationEntity(String type, String title, String content, String role,
+                              String referenceType, Long referenceId, Long createdBy, String eventKey) {
+        this.type = type;
         this.title = title;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
         this.content = content;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
+        this.summary = content.substring(0, content.offsetByCodePoints(0, Math.min(120, content.codePointCount(0, content.length()))));
         this.role = role;
-    }
-
-    public Timestamp getCreatedAt() {
-        return createdAt;
-    }
-
-    public Timestamp getUpdatedAt() {
-        return updatedAt;
+        this.referenceType = referenceType;
+        this.referenceId = referenceId;
+        this.createdBy = createdBy;
+        this.eventKey = eventKey;
     }
 }

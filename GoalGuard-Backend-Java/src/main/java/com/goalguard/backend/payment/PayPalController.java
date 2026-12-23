@@ -1,5 +1,7 @@
 package com.goalguard.backend.payment;
 
+import com.goalguard.backend.base.response.BaseResponse;
+
 import com.goalguard.backend.exception.AppException;
 import com.goalguard.backend.exception.error.PaymentError;
 import com.goalguard.backend.config.ApiRoutes;
@@ -22,7 +24,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
@@ -47,7 +48,7 @@ class PayPalController {
     }
 
     @PostMapping(ApiRoutes.PAY_PAL_CREATE_ORDER)
-    ResponseEntity<Map<String, String>> createOrder(@RequestBody CreatePayment request) {
+    BaseResponse<Map<String, String>> createOrder(@RequestBody CreatePayment request) {
         try {
             Map<String, Object> body = orderBody(request);
             JsonNode order = paypal.post()
@@ -60,7 +61,7 @@ class PayPalController {
 
             String orderId = readRequired(order, "id");
             String approvalUrl = approvalUrl(order);
-            return ResponseEntity.ok(Map.of(
+            return BaseResponse.success(Map.of(
                     "approvalUrl", approvalUrl,
                     "accessToken", orderId));
         } catch (IllegalArgumentException ex) {
@@ -72,7 +73,7 @@ class PayPalController {
     }
 
     @GetMapping(ApiRoutes.PAY_PAL_CAPTURE_ORDER)
-    ResponseEntity<Map<String, String>> captureOrder(
+    BaseResponse<Map<String, String>> captureOrder(
             @RequestParam(required = false) String paymentId,
             @RequestParam(required = false) String token) {
         String orderId = paymentId == null || paymentId.isBlank() ? token : paymentId;
@@ -83,7 +84,7 @@ class PayPalController {
         try {
             String accessToken = getAccessToken();
             JsonNode order = capture(orderId, accessToken);
-            return ResponseEntity.ok(Map.of("message", captured(order) ? "Payment successful" : "Payment failed"));
+            return BaseResponse.success(Map.of("message", captured(order) ? "Payment successful" : "Payment failed"));
         } catch (RuntimeException ex) {
             LOG.error("PayPal capture failed ({})", ex.getClass().getSimpleName());
             throw new AppException(PaymentError.PAYMENT_UNAVAILABLE);

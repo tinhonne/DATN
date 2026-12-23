@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 public record CreateUserRequest(
     @NotBlank(message = "Email không được để trống")
     @Email(message = "Email không đúng định dạng")
-    @Size(max = 255, message = "Email không được vượt quá 255 ký tự")
+    @Size(max = 50, message = "Email không được vượt quá 50 ký tự")
     String email,
 
     @Size(max = 255, message = "Số điện thoại không được vượt quá 255 ký tự")

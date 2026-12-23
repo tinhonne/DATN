@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{path=**} {
+      // The local Java backend uses the emulator's server credential.
+      // Existing tokenized download URLs remain valid.
+      allow read, write: if false;
+    }
+  }
+}

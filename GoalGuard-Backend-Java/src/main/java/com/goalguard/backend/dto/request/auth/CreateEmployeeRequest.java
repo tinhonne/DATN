@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record CreateEmployeeRequest(
     @NotBlank(message = "Tên người dùng không được để trống")
-    @Size(max = 255, message = "Tên người dùng không được vượt quá 255 ký tự")
+    @Size(max = 50, message = "Tên người dùng không được vượt quá 50 ký tự")
     String username,
 
     @NotBlank(message = "Email không được để trống")

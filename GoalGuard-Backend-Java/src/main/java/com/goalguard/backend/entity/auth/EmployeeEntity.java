@@ -1,22 +1,21 @@
 package com.goalguard.backend.entity.auth;
 
+import com.goalguard.backend.base.entity.BaseAuditedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
-import java.sql.Timestamp;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "employees")
-public class EmployeeEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class EmployeeEntity extends BaseAuditedEntity<Long> {
     private String username;
     private String email;
+    @Getter(AccessLevel.NONE)
     private String password;
     private String role;
     private String status;
@@ -24,13 +23,6 @@ public class EmployeeEntity {
     private String employeeCode;
     @Column(name = "user_id")
     private Long userId;
-    @Column(name = "created_at", insertable = false, updatable = false)
-    private Timestamp createdAt;
-    @Column(name = "updated_at", insertable = false, updatable = false)
-    private Timestamp updatedAt;
-
-    protected EmployeeEntity() {
-    }
 
     public EmployeeEntity(String username, String email, String password, String role, String status, String employeeCode, Long userId) {
         this.username = username;
@@ -40,41 +32,5 @@ public class EmployeeEntity {
         this.status = status;
         this.employeeCode = employeeCode;
         this.userId = userId;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public String getEmployeeCode() {
-        return employeeCode;
-    }
-
-    public Long getUserId() {
-        return userId;
-    }
-
-    public Timestamp getCreatedAt() {
-        return createdAt;
-    }
-
-    public Timestamp getUpdatedAt() {
-        return updatedAt;
     }
 }

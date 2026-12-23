@@ -1,5 +1,6 @@
 package com.goalguard.backend.repository.booking;
 
+import lombok.RequiredArgsConstructor;
 import com.goalguard.backend.dto.response.booking.CourtCancellationNotice;
 import java.sql.Types;
 import java.time.LocalDate;
@@ -16,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@RequiredArgsConstructor
 public class BookingRepository {
     private static final DateTimeFormatter ISO_MILLIS =
         new DateTimeFormatterBuilder().appendInstant(3).toFormatter();
@@ -40,7 +42,7 @@ public class BookingRepository {
             FROM reviews GROUP BY id_courts
         ) r ON c.id = r.id_courts
         LEFT JOIN (
-            SELECT court_id, COUNT(*) AS booking_count FROM bookings GROUP BY court_id
+            SELECT court_id, COUNT(*) AS booking_count FROM bookings WHERE NOT (status <=> 'cancelled_by_customer') GROUP BY court_id
         ) b ON c.id = b.court_id
         """;
     private static final String SELECT_PRODUCTS = """
@@ -55,16 +57,12 @@ public class BookingRepository {
         """;
     private final JdbcTemplate jdbc;
 
-    public BookingRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
     public boolean bookingOverlaps(Object courtId, LocalDate date, LocalTime start, LocalTime end) {
         // A locking read observes the previously committed reservation even at REPEATABLE READ.
         return !rows("""
             SELECT id FROM bookings
             WHERE court_id = ? AND booking_date = ?
-              AND start_time < ? AND end_time > ? AND NOT (status <=> 'cancelled_by_court')
+              AND start_time < ? AND end_time > ? AND NOT (status <=> 'cancelled_by_court') AND NOT (status <=> 'cancelled_by_customer')
             LIMIT 1
             FOR UPDATE
             """, courtId, date, end, start).isEmpty();
@@ -75,7 +73,7 @@ public class BookingRepository {
             SELECT courts.name AS court_name, COUNT(bookings.id) AS booking_count,
                    SUM(bookings.total_amount) AS total_revenue
             FROM bookings INNER JOIN courts ON bookings.court_id = courts.id
-            WHERE bookings.booking_date BETWEEN ? AND ?
+            WHERE bookings.booking_date BETWEEN ? AND ? AND NOT (bookings.status <=> 'cancelled_by_customer')
             """;
         if (ownerId != null && !ownerId.isEmpty()) {
             return rows(sql + " AND courts.id_users = ? GROUP BY courts.name", start, end, ownerId);
@@ -92,7 +90,7 @@ public class BookingRepository {
     }
 
     public List<Map<String, Object>> bookingsByCourt(String courtId) {
-        return rows("SELECT * FROM bookings WHERE court_id = ?", courtId);
+        return rows("SELECT * FROM bookings WHERE court_id = ? AND NOT (status <=> 'cancelled_by_court') AND NOT (status <=> 'cancelled_by_customer')", courtId);
     }
 
     public List<Map<String, Object>> bookingsByUser(String userId) {
@@ -114,12 +112,27 @@ public class BookingRepository {
             """, id);
     }
 
+    public int cancelCustomerBooking(String id, long userId, LocalDateTime now) {
+        return update("""
+            UPDATE bookings SET status='cancelled_by_customer'
+            WHERE id=? AND user_id=? AND status IN ('pending','approved')
+              AND TIMESTAMP(booking_date,start_time)>?
+            """, id,userId,now);
+    }
+
+    public boolean bookingBelongsToOwner(String id, long ownerId) {
+        return !rows("""
+            SELECT b.id FROM bookings b JOIN courts c ON c.id=b.court_id
+            WHERE b.id=? AND c.id_users=? FOR UPDATE
+            """, id,ownerId).isEmpty();
+    }
+
     public int deleteBooking(String id) {
-        return update("DELETE FROM bookings WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", id);
+        return update("DELETE FROM bookings WHERE id = ? AND NOT (status <=> 'cancelled_by_court') AND NOT (status <=> 'cancelled_by_customer')", id);
     }
 
     public int updateBookingStatus(String id, Object status) {
-        return update("UPDATE bookings SET status = ? WHERE id = ? AND NOT (status <=> 'cancelled_by_court')", status, id);
+        return update("UPDATE bookings SET status = ? WHERE id = ? AND NOT (status <=> 'cancelled_by_court') AND NOT (status <=> 'cancelled_by_customer')", status, id);
     }
 
     public List<CourtCancellationNotice> courtCancellations(long userId) {

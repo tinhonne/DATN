@@ -86,31 +86,31 @@ class OrderMySqlIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Đặt dịch vụ thành công"))
                 .andReturn().getResponse().getContentAsString();
-        int orderId = json.readTree(response).get("orderId").asInt();
+        int orderId = json.readTree(response).get("result").get("orderId").asInt();
         assertThat(orderId).isPositive();
 
         String createdAt = jdbc.queryForObject("SELECT created_at FROM orders WHERE id = ?",
                 (row, index) -> row.getTimestamp(1).toInstant().toString(), orderId);
         mvc.perform(get("/api/orders/{id}", orderId).header("Authorization", token(buyerId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total_price").value("251.00"))
-                .andExpect(jsonPath("$.created_at").value(createdAt))
-                .andExpect(jsonPath("$.status").value("pending"))
-                .andExpect(jsonPath("$.court_name").doesNotExist());
+                .andExpect(jsonPath("$.result.total_price").value("251.00"))
+                .andExpect(jsonPath("$.result.created_at").value(createdAt))
+                .andExpect(jsonPath("$.result.status").value("pending"))
+                .andExpect(jsonPath("$.result.court_name").doesNotExist());
 
         mvc.perform(get("/api/orders/order-history/{userId}", buyerId).header("Authorization", token(buyerId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(orderId))
-                .andExpect(jsonPath("$[0].user_id").value(buyerId))
-                .andExpect(jsonPath("$[0].court_name").value(courtName))
-                .andExpect(jsonPath("$[0].product_name").value(productName))
-                .andExpect(jsonPath("$[0].created_at").value(createdAt));
+                .andExpect(jsonPath("$.result[0].id").value(orderId))
+                .andExpect(jsonPath("$.result[0].user_id").value(buyerId))
+                .andExpect(jsonPath("$.result[0].court_name").value(courtName))
+                .andExpect(jsonPath("$.result[0].product_name").value(productName))
+                .andExpect(jsonPath("$.result[0].created_at").value(createdAt));
         mvc.perform(get("/api/orders/user/{userId}", ownerId).header("Authorization", token(ownerId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(orderId))
-                .andExpect(jsonPath("$[0].user_name").value(buyerName))
-                .andExpect(jsonPath("$[0].product_name").value(productName))
-                .andExpect(jsonPath("$[0].total_price").value("251.00"));
+                .andExpect(jsonPath("$.result[0].id").value(orderId))
+                .andExpect(jsonPath("$.result[0].user_name").value(buyerName))
+                .andExpect(jsonPath("$.result[0].product_name").value(productName))
+                .andExpect(jsonPath("$.result[0].total_price").value("251.00"));
 
         mvc.perform(put("/api/orders/{id}/update-status", orderId).header("Authorization", token(ownerId))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -118,10 +118,10 @@ class OrderMySqlIntegrationTest {
                                 {"status":"approved"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.result.success").value(true));
         mvc.perform(get("/api/orders/{id}", orderId).header("Authorization", token(buyerId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("approved"));
+                .andExpect(jsonPath("$.result.status").value("approved"));
     }
 
     @Test

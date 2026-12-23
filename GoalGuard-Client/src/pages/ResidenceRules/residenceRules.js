@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import residenceRulesApi from '../../apis/residenceRulesApi';
 
 const ResidenceRules = () => {
   const [rules, setRules] = useState([]);
@@ -7,8 +7,8 @@ const ResidenceRules = () => {
   useEffect(() => {
     const fetchRules = async () => {
       try {
-        const response = await axios.get('http://localhost:3100/api/residence-rules');
-        setRules(response.data);
+        const response = await residenceRulesApi.listResidenceRules();
+        setRules(response);
       } catch (error) {
         console.error("There was an error fetching the rules!", error);
       }

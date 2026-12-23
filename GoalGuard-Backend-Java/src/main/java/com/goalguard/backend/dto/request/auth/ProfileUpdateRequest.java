@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 public record ProfileUpdateRequest(
-    @Size(max = 255, message = "Tên người dùng không được vượt quá 255 ký tự")
+    @Size(max = 50, message = "Tên người dùng không được vượt quá 50 ký tự")
     String username,
 
     @Email(message = "Email không đúng định dạng")

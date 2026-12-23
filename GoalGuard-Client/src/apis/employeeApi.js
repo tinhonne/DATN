@@ -5,8 +5,7 @@ const employeeApi = {
         const url = '/employee/addEmployee';
         try {
             const response = await axiosClient.post(url, data);
-            console.log(response.data);
-            return response.data;
+            return response;
         } catch (error) {
             throw error;
         }
@@ -16,8 +15,7 @@ const employeeApi = {
         const url = `/employee/updateEmployee/${id}`;
         try {
             const response = await axiosClient.put(url, data);
-            console.log(response.data);
-            return response.data;
+            return response;
         } catch (error) {
             throw error;
         }
@@ -27,8 +25,7 @@ const employeeApi = {
         const url = `/employee/deleteEmployee/${id}`;
         try {
             const response = await axiosClient.delete(url);
-            console.log(response.data);
-            return response.data;
+            return response;
         } catch (error) {
             throw error;
         }

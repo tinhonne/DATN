@@ -91,7 +91,7 @@ const Profile = () => {
 
                     }
                 });
-            fetchData();
+            await fetchData();
         } catch (error) {
             handleApiError(error, form);
         }
@@ -145,7 +145,13 @@ const Profile = () => {
                                             </Row>
                                             <Divider style={{ padding: 0, margin: 0 }} ></Divider>
                                         </Col>
-                                        <Button type="primary" style={{ marginTop: 15, marginBottom: 15 }} onClick={() => setVisibleModal(true)}>Cập nhật Profile</Button>
+                                        <Button type="primary" style={{ marginTop: 15, marginBottom: 15 }} onClick={() => {
+                                            form.setFieldsValue({
+                                                username: userData.username, email: userData.email,
+                                                phone: userData.phone, image: userData.image, image2: userData.image_qr
+                                            });
+                                            setVisibleModal(true);
+                                        }}>Cập nhật Profile</Button>
 
                                     </Row>
                                     <Row>
@@ -193,6 +199,8 @@ const Profile = () => {
                                 username: userData?.username,
                                 email: userData?.email,
                                 phone: userData?.phone,
+                                image: userData?.image,
+                                image2: userData?.image_qr,
                             }}
                             onFinish={handleFormSubmit}
                         >

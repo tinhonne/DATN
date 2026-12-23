@@ -1,5 +1,8 @@
 package com.goalguard.backend.controller.content;
 
+import com.goalguard.backend.base.response.BaseResponse;
+
+import lombok.RequiredArgsConstructor;
 import com.goalguard.backend.exception.AppException;
 import com.goalguard.backend.exception.error.ContentError;
 import com.goalguard.backend.config.ApiRoutes;
@@ -10,48 +13,44 @@ import com.goalguard.backend.dto.response.content.NewsResponse;
 import com.goalguard.backend.service.content.NewsService;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequiredArgsConstructor
 public class NewsController {
     private final NewsService news;
 
-    public NewsController(NewsService news) {
-        this.news = news;
-    }
-
     @GetMapping(ApiRoutes.NEWS_LIST)
-    List<NewsResponse> list() {
-        return news.list();
+    BaseResponse<List<NewsResponse>> list() {
+        return BaseResponse.success(news.list());
     }
 
     @GetMapping(ApiRoutes.NEWS_SEARCH)
-    List<NewsResponse> search(@RequestParam(defaultValue = "undefined") String query) {
-        return news.search(query);
+    BaseResponse<List<NewsResponse>> search(@RequestParam(defaultValue = "undefined") String query) {
+        return BaseResponse.success(news.search(query));
     }
 
     @GetMapping(ApiRoutes.NEWS_DETAIL)
-    ResponseEntity<?> detail(@PathVariable String id) {
-        return news.detail(id).<ResponseEntity<?>>map(ResponseEntity::ok)
+    BaseResponse<NewsResponse> detail(@PathVariable String id) {
+        return news.detail(id).map(BaseResponse::success)
             .orElseThrow(() -> new AppException(ContentError.NEWS_NOT_FOUND));
     }
 
     @PostMapping(ApiRoutes.NEWS_CREATE)
-    ContentMessageResponse create(@Valid @RequestBody CreateNewsRequest body) {
+    BaseResponse<ContentMessageResponse> create(@Valid @RequestBody CreateNewsRequest body) {
         news.create(body);
-        return new ContentMessageResponse("News created successfully");
+        return BaseResponse.success("News created successfully", new ContentMessageResponse("News created successfully"));
     }
 
     @PutMapping(ApiRoutes.NEWS_UPDATE)
-    ContentMessageResponse update(@PathVariable String id, @Valid @RequestBody UpdateNewsRequest body) {
+    BaseResponse<ContentMessageResponse> update(@PathVariable String id, @Valid @RequestBody UpdateNewsRequest body) {
         news.update(id, body);
-        return new ContentMessageResponse("News updated successfully");
+        return BaseResponse.success("News updated successfully", new ContentMessageResponse("News updated successfully"));
     }
 
     @DeleteMapping(ApiRoutes.NEWS_DELETE)
-    ContentMessageResponse delete(@PathVariable String id) {
+    BaseResponse<ContentMessageResponse> delete(@PathVariable String id) {
         news.delete(id);
-        return new ContentMessageResponse("News deleted successfully");
+        return BaseResponse.success("News deleted successfully", new ContentMessageResponse("News deleted successfully"));
     }
 }

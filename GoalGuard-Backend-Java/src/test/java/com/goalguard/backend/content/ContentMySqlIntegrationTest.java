@@ -56,8 +56,8 @@ class ContentMySqlIntegrationTest {
             .andExpect(status().isOk());
         mvc.perform(get("/api/news/search").param("query", name))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].description").value(description))
-            .andExpect(jsonPath("$[0].created_at").isString());
+            .andExpect(jsonPath("$.result[0].description").value(description))
+            .andExpect(jsonPath("$.result[0].created_at").isString());
 
         int id = jdbc.queryForObject("SELECT id FROM news WHERE name = ?", Integer.class, name);
         mvc.perform(put("/api/news/{id}", id).header("Authorization", token).contentType("application/json")
@@ -67,8 +67,8 @@ class ContentMySqlIntegrationTest {
             .andExpect(status().isOk());
         mvc.perform(get("/api/news/{id}", id))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.name").value("Edited news"))
-            .andExpect(jsonPath("$.image").value("original.png"));
+            .andExpect(jsonPath("$.result.name").value("Edited news"))
+            .andExpect(jsonPath("$.result.image").value("original.png"));
     }
 
     @Test
@@ -84,9 +84,9 @@ class ContentMySqlIntegrationTest {
                     {"name":"%s","teams":"4","group_count":2,"id_users":%d}
                     """.formatted(name, user)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").isNumber())
-            .andExpect(jsonPath("$.teams").value("4"))
-            .andExpect(jsonPath("$.approval_status").doesNotHaveJsonPath());
+            .andExpect(jsonPath("$.result.id").isNumber())
+            .andExpect(jsonPath("$.result.teams").value("4"))
+            .andExpect(jsonPath("$.result.approval_status").doesNotHaveJsonPath());
 
         int tournament = jdbc.queryForObject("SELECT id FROM tournaments WHERE name = ?", Integer.class, name);
         mvc.perform(put("/api/tournaments/{id}", tournament).header("Authorization", token).contentType("application/json")
@@ -94,21 +94,21 @@ class ContentMySqlIntegrationTest {
                     {"teams":0,"group_count":3}
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value(Integer.toString(tournament)))
-            .andExpect(jsonPath("$.teams").value(0));
+            .andExpect(jsonPath("$.result.id").value(Integer.toString(tournament)))
+            .andExpect(jsonPath("$.result.teams").value(0));
         mvc.perform(get("/api/tournaments/user/{id}", user).header("Authorization", token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].name").value(name))
-            .andExpect(jsonPath("$[0].teams").value(4))
-            .andExpect(jsonPath("$[0].group_count").value(3))
-            .andExpect(jsonPath("$[0].user_name").value("Test organizer"));
+            .andExpect(jsonPath("$.result[0].name").value(name))
+            .andExpect(jsonPath("$.result[0].teams").value(4))
+            .andExpect(jsonPath("$.result[0].group_count").value(3))
+            .andExpect(jsonPath("$.result[0].user_name").value("Test organizer"));
 
         mvc.perform(post("/api/tournament-results").header("Authorization", token).contentType("application/json")
                 .content("""
                     {"tournament_id":%d,"result_info":"Final result","image":"match.png"}
                     """.formatted(tournament)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").isNumber());
+            .andExpect(jsonPath("$.result.id").isNumber());
         int result = jdbc.queryForObject("SELECT id FROM tournament_results WHERE tournament_id = ?",
             Integer.class, tournament);
         mvc.perform(put("/api/tournament-results/{id}", result).header("Authorization", token).contentType("application/json")
@@ -116,12 +116,12 @@ class ContentMySqlIntegrationTest {
                     {"image":null}
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.image").hasJsonPath());
+            .andExpect(jsonPath("$.result.image").hasJsonPath());
         mvc.perform(get("/api/tournament-results/tournament-results/{userId}", user).header("Authorization", token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].tournament_id").value(tournament))
-            .andExpect(jsonPath("$[0].result_info").value("Final result"))
-            .andExpect(jsonPath("$[0].image").isEmpty())
-            .andExpect(jsonPath("$[0].tournament_name").value(name));
+            .andExpect(jsonPath("$.result[0].tournament_id").value(tournament))
+            .andExpect(jsonPath("$.result[0].result_info").value("Final result"))
+            .andExpect(jsonPath("$.result[0].image").isEmpty())
+            .andExpect(jsonPath("$.result[0].tournament_name").value(name));
     }
 }

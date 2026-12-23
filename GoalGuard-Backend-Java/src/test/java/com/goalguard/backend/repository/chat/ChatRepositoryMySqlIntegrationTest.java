@@ -1,7 +1,7 @@
 package com.goalguard.backend.repository.chat;
 
+import com.goalguard.backend.projection.chat.ChatProfileProjection;
 import static org.assertj.core.api.Assertions.assertThat;
-
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -33,7 +33,7 @@ class ChatRepositoryMySqlIntegrationTest {
         long adminId = insertUser("isAdmin");
         long clientId = insertUser("isClient");
 
-        assertThat(chat.profile(adminId)).contains(new ChatProfile("Test player", 30, "other"));
+        assertThat(chat.profile(adminId)).contains(new ChatProfileProjection("Test player", 30, "other"));
         assertThat(chat.isAdministrator(adminId)).isTrue();
         assertThat(chat.isAdministrator(clientId)).isFalse();
         assertThat(chat.profile(Long.MAX_VALUE)).isEmpty();

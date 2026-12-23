@@ -1,5 +1,9 @@
 package com.goalguard.backend.controller.auth;
 
+import com.goalguard.backend.base.response.BaseResponse;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import com.goalguard.backend.config.ApiRoutes;
 import com.goalguard.backend.service.auth.StatisticsService;
 import com.goalguard.backend.dto.response.auth.DashboardResponse;
@@ -13,35 +17,32 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class StatisticsController {
     private final StatisticsService service;
 
-    StatisticsController(StatisticsService service) {
-        this.service = service;
-    }
-
     @GetMapping(ApiRoutes.STATISTICS_DASHBOARD)
-    DashboardResponse dashboard() {
-        return service.dashboard();
+    BaseResponse<DashboardResponse> dashboard() {
+        return BaseResponse.success(service.dashboard());
     }
 
     @GetMapping(ApiRoutes.STATISTICS_COURT_AND_SERVICE_COUNTS)
-    CourtServiceCountsResponse courtAndServiceCounts() {
-        return service.courtAndServiceCounts();
+    BaseResponse<CourtServiceCountsResponse> courtAndServiceCounts() {
+        return BaseResponse.success(service.courtAndServiceCounts());
     }
 
     @GetMapping(ApiRoutes.STATISTICS_CUSTOMER_AND_BOOKING_COUNTS)
-    CustomerBookingCountsResponse customerAndBookingCounts() {
-        return service.customerAndBookingCounts();
+    BaseResponse<CustomerBookingCountsResponse> customerAndBookingCounts() {
+        return BaseResponse.success(service.customerAndBookingCounts());
     }
 
     @GetMapping(ApiRoutes.STATISTICS_REVENUE)
-    RevenueResponse revenue() {
-        return service.revenue();
+    BaseResponse<RevenueResponse> revenue() {
+        return BaseResponse.success(service.revenue());
     }
 
     @GetMapping(ApiRoutes.STATISTICS_FOR_USER)
-    UserStatisticsResponse forUser(@PathVariable long userId) {
-        return service.forUser(userId);
+    BaseResponse<UserStatisticsResponse> forUser(@PathVariable long userId) {
+        return BaseResponse.success(service.forUser(userId));
     }
 }

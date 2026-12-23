@@ -84,6 +84,12 @@ function Sidebar() {
 
   const menuSidebarHost = [
     {
+      key: "notifications",
+      title: "Gửi thông báo",
+      link: "/notifications",
+      icon: <AuditOutlined />
+    },
+    {
       key: "dash-board",
       title: "Dashboards",
       link: "/dash-board",

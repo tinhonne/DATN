@@ -11,6 +11,7 @@ public interface ChatService {
     int DEFAULT_LIMIT = 5;
 
     boolean isConfigured();
+    boolean isEnabledAccount(long userId);
     RateResult checkRate(String key);
     ChatReply send(long userId, String sessionId, String message, int remaining);
     UserInsight insight(long userId);
